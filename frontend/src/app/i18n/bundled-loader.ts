@@ -6,6 +6,7 @@ import es from './es.json';
 import fr from './fr.json';
 import pt from './pt.json';
 import hu from './hu.json';
+import zhCN from './zh-CN.json';
 
 /**
  * SDD-080. Dictionaries are bundled rather than fetched over HTTP.
@@ -24,6 +25,7 @@ const DICTS: Record<string, TranslationObject> = {
   fr: fr as unknown as TranslationObject,
   pt: pt as unknown as TranslationObject,
   hu: hu as unknown as TranslationObject,
+  'zh-CN': zhCN as unknown as TranslationObject,
 };
 
 export class BundledTranslateLoader implements TranslateLoader {

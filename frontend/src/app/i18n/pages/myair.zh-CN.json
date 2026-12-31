@@ -1,0 +1,22 @@
+{
+  "myairCompare": {
+    "titleCompare": "CpapDash 与 myAir",
+    "titleMyair": "瑞思迈 myAir",
+    "subCompare": "{{compared}} 晚（共 {{total}} 晚）双方均有数据",
+    "subMyair": "ResMed 报告 {{count}} 晚",
+    "empty": "还没有什么可展示的。 CpapDash 每小时检查一次 myAir；如果您刚刚连接，请等待几分钟。",
+    "night": "睡眠日",
+    "ours": "CpapDash",
+    "theirs": "我的空气",
+    "difference": "差异",
+    "usage": "使用时长",
+    "leak": "漏气",
+    "maskOnOff": "佩戴/摘下面罩",
+    "score": "myAir 分数",
+    "noOurs": "今晚没有 CpapDash 数据",
+    "noTheirs": "瑞思迈没有今晚的数据",
+    "footCompare": "差异是 CpapDash 减去 myAir。两个夜晚的得分权重不同，因此预计综合数字不会匹配；一个晚上的使用量或 AHI 差距较大通常意味着一方看到了另一方没有看到的疗程。",
+    "footMyairPre": "这是 ResMed 自己对每晚的总结，其中都是 myAir 的报告。为了获得详细的夜晚信息，包括流量和压力图、单个事件、一段时间内的漏气和 PDF 报告，CpapDash 需要 SD 卡内容。将其设置在下面",
+    "footMyairPost": "在“设置”中。"
+  }
+}

@@ -276,7 +276,7 @@ test('every Reset Bluetooth line exists in every language (#67)', async () => {
   const { readFileSync } = await import('node:fs');
   const keys = ['resetNotStreaming', 'resetNotO2Ring', 'resetNotPairing', 'resetNotGeneric', 'resetDone',
                 'resetOthers', 'adapterStuck', 'adapterStuckHint', 'resetBluetooth'];
-  for (const lang of ['en', 'de', 'es', 'fr', 'hu', 'pt']) {
+  for (const lang of ['en', 'de', 'es', 'fr', 'hu', 'pt', 'zh-CN']) {
     const j = JSON.parse(readFileSync(new URL(`../../i18n/pages/devices.${lang}.json`, import.meta.url), 'utf8'));
     for (const k of keys) {
       const v = j.devices.as11[k];
@@ -368,7 +368,7 @@ test('the Ring clock is the o2ring card\'s, and its default no longer says this 
   assert.equal(isRingClock(clock()), false, 'a machine\'s card');
   assert.equal(isRingClock(null), false);
   const { readFileSync } = await import('node:fs');
-  for (const lang of ['en', 'es', 'fr', 'hu', 'pt']) {
+  for (const lang of ['en', 'es', 'fr', 'hu', 'pt', 'zh-CN']) {
     const dev = JSON.parse(readFileSync(new URL(`../../i18n/pages/devices.${lang}.json`, import.meta.url), 'utf8')).devices.clock;
     const hostWords = dev.hostNoZone.split(' (')[0];
     assert.ok(!dev.ringHelp.includes(hostWords), `${lang} ringHelp still names "${hostWords}"`);
@@ -489,7 +489,7 @@ test('every clock line exists in every language, with no em-dash', async () => {
                    'warn', 'diffMinutes', 'diffHours', 'diffHoursMinutes', 'reread', 'rereadHint', 'rereadStarted',
                    'rereadProgress', 'rereadDone', 'rereadDoneErrors', 'rereadFailed', 'failed', 'saved'])
     assert.ok(keys.includes(k), `en devices.clock.${k}`);
-  for (const lang of ['en', 'de', 'es', 'fr', 'hu', 'pt']) {
+  for (const lang of ['en', 'de', 'es', 'fr', 'hu', 'pt', 'zh-CN']) {
     const j = JSON.parse(readFileSync(new URL(`../../i18n/pages/devices.${lang}.json`, import.meta.url), 'utf8')).devices.clock;
     for (const k of keys) {
       const v = j[k];

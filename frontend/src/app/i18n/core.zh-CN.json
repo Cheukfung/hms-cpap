@@ -1,0 +1,61 @@
+{
+  "common": {
+    "language": "语言",
+    "loading": "加载中…",
+    "save": "保存",
+    "cancel": "取消"
+  },
+  "metric": {
+    "ahi": "AHI",
+    "apneaIndex": "呼吸暂停指数",
+    "spo2": "SpO₂",
+    "hr": "心率"
+  },
+  "signal": {
+    "flow": "气流量",
+    "pressure": "压力",
+    "therapyPressure": "治疗压力",
+    "pressureDelivered": "输出压力",
+    "leak": "漏气量",
+    "respRate": "呼吸频率",
+    "tidalVolume": "潮气量",
+    "minuteVentilation": "分钟通气量",
+    "flowLimitation": "气流受限",
+    "snore": "鼾声",
+    "maskPressure": "面罩压力",
+    "snoreIndex": "鼾声指数",
+    "ieRatio": "吸呼比（I:E）",
+    "eprPressure": "EPR 呼气压力",
+    "targetVentilation": "目标通气量",
+    "spo2": "SpO₂",
+    "heartRate": "心率",
+    "o2ringSpo2": "血氧仪 SpO₂",
+    "o2ringHeartRate": "血氧仪心率",
+    "o2ringMotion": "血氧仪体动"
+  },
+  "nav": {
+    "dashboard": "仪表盘",
+    "sessions": "疗程记录",
+    "events": "呼吸事件",
+    "reports": "报告",
+    "equipment": "耗材",
+    "devices": "设备",
+    "upload": "上传",
+    "logs": "日志",
+    "settings": "设置"
+  },
+  "shell": {
+    "configError": {
+      "title": "当前未导入任何数据。",
+      "action": "打开设置"
+    },
+    "banner": {
+      "collapse": "收起",
+      "expand": "展开"
+    },
+    "dataDirFallback": {
+      "title": "无法写入数据目录。",
+      "body": "CpapDash 无法写入 {{wanted}}，本次运行的数据将保存在 {{in_use}}。请确保该目录可写，然后在 Home Assistant 中重新启动 CpapDash。"
+    }
+  }
+}

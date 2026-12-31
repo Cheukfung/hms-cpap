@@ -23,7 +23,7 @@ import { Lang, LANG_NAMES, LanguageService } from '../../services/language.servi
               [attr.aria-expanded]="open()" aria-haspopup="menu"
               (click)="toggle($event)">
         <i class="fa-solid fa-language" aria-hidden="true"></i>
-        <span class="code">{{ lang.current().toUpperCase() }}</span>
+        <span class="code">{{ lang.current() === 'zh-CN' ? '中文' : lang.current().toUpperCase() }}</span>
       </button>
 
       @if (open()) {

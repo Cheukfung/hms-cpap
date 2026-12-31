@@ -1,0 +1,50 @@
+{
+  "reports": {
+    "form": {
+      "summary": "摘要报告",
+      "clinician": "临床报告",
+      "compliance": "依从性报告"
+    },
+    "compliance": {
+      "nights": "睡眠日",
+      "hours": "小时",
+      "share": "睡眠日占比",
+      "ruleSentence": "至少 {{share}}% 的睡眠日使用不低于 {{hours}} 小时。"
+    },
+    "pdf": {
+      "clinicianDesc": "供医生参考的详细 PDF：按日期范围和月份统计治疗数据、设备设置变化、CMS 依从性检查，并附最近一晚及指标最差一晚的详情。",
+      "clinicianBadge": "临床报告",
+      "complianceDesc": "依从性 PDF：判定指定日期范围内是否达到设定规则。范围内每一晚均计入，未使用的当晚计为未达标。附每日记录日历及统计数据。",
+      "complianceBadge": "依从性",
+      "ruleShort": "{{p}}% 的睡眠日 ≥ {{h}} 小时"
+    },
+    "messages": {
+      "generateFailed": "生成报告失败",
+      "ruleOutOfRange": "小时数须在 0.5 至 24 之间，占比须在 1% 至 100% 之间。"
+    },
+    "title": "PDF 报告",
+    "generate": {
+      "heading": "生成英文 PDF 报告",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "button": "生成 PDF",
+      "generating": "生成中…"
+    },
+    "table": {
+      "heading": "已生成报告",
+      "empty": "暂无报告。",
+      "period": "日期范围",
+      "nights": "睡眠日数",
+      "created": "生成时间",
+      "status": "状态",
+      "actions": "操作",
+      "download": "下载"
+    },
+    "status": {
+      "pending": "等待生成",
+      "generating": "生成中…",
+      "ready": "已完成",
+      "error": "失败"
+    }
+  }
+}

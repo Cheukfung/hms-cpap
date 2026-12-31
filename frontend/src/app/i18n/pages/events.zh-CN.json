@@ -1,0 +1,21 @@
+{
+  "events": {
+    "title": "呼吸事件",
+    "filters": {
+      "from": "开始日期",
+      "to": "结束日期",
+      "minDuration": "最短持续时间（秒）",
+      "any": "不限"
+    },
+    "table": {
+      "night": "睡眠日",
+      "time": "时间",
+      "type": "类型",
+      "duration": "时长",
+      "details": "详情",
+      "openNight": "查看该晚"
+    },
+    "empty": "没有符合筛选条件的事件。",
+    "loadMore": "加载更多"
+  }
+}

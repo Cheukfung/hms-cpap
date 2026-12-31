@@ -1,0 +1,44 @@
+name: Simplified Chinese build and smoke test
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'frontend/**'
+      - 'Dockerfile.zh'
+      - 'compose.dokploy.yml'
+      - '.github/workflows/zh-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Validate translations and frontend
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run i18n:gen
+          npm test
+          npm run build -- --configuration production
+      - name: Build Chinese container and check startup
+        run: |
+          docker compose -f compose.dokploy.yml config --quiet
+          docker compose -f compose.dokploy.yml up -d --build
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8893/health && curl -fsS http://127.0.0.1:8893/setup > /tmp/cpap-index.html; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f compose.dokploy.yml logs
+          exit 1
+      - name: Clean up test-only containers and volumes
+        if: always()
+        run: docker compose -f compose.dokploy.yml down -v

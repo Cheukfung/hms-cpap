@@ -1,0 +1,54 @@
+{
+  "sessions": {
+    "title": "疗程记录（{{count}}）",
+    "compare": {
+      "start": "比较两晚数据",
+      "cancel": "取消",
+      "pick": "选择两个睡眠日进行比较（{{n}}/2）",
+      "go": "比较"
+    },
+    "table": {
+      "date": "日期",
+      "status": "状态",
+      "duration": "时长",
+      "indexCol": "索引",
+      "events": "事件",
+      "notClassified": "该机器不对其事件进行分类。",
+      "indexNote": "每小时呼吸暂停次数。该设备不标记低通气，因此这个指数不是 AHI，不可与 AHI 直接比较。",
+      "actions": "行动"
+    },
+    "badge": {
+      "summaryOnly": "仅摘要",
+      "summaryOnlyTitle": "通过 Prisma 蓝牙读取使用时长、压力、漏气量和呼吸频率，无 AHI、事件或波形。完整数据仍保存在 SD 卡中。",
+      "noAhi": "蓝牙未提供 AHI",
+      "summaryOnlyStrTitle": "来自机器内存的每日记录，包含使用时长、设备 AHI、压力和漏气量。完整疗程文件位于当时插入的 SD 卡，因此这里无事件或波形。",
+      "machineAhi": "来自设备每日记录的 AHI",
+      "oxiOnly": "仅血氧",
+      "oxiOnlyTitle": "仅血氧环记录，该晚没有 CPAP 疗程记录。",
+      "live": "实时",
+      "partial": "数据不完整",
+      "partialTitle": "文件传输已结束，但未收到该晚摘要记录。为完整性仍显示该晚，但不计入依从性及趋势平均值。",
+      "partialBleTitle": "未完成：呼吸机尚未确认该晚结束，或部分数据无法通过蓝牙读取。",
+      "done": "完成"
+    },
+    "actions": {
+      "forceDone": "结束该晚记录",
+      "aiSummary": "AI 摘要",
+      "reparse": "重新解析",
+      "fetchOxi": "获取血氧历史记录",
+      "dayPdf": "单晚 PDF",
+      "generating": "生成...",
+      "uploadSleepHq": "上传至 SleepHQ",
+      "removeNight": "移除该晚记录",
+      "recover": "从呼吸机恢复",
+      "recoverTitle": "通过蓝牙重新读取该晚：若设备可响应则立即读取，否则下次响应后读取。",
+      "recoverAsked": "已请求，设备响应时恢复",
+      "removeConfirm": "确定从数据库移除 {{date}} 的记录？对应疗程、每日摘要和血氧环数据将被删除，此晚不会再次自动导入。可从列表下方的已移除记录恢复，或重新上传包含该晚的 SD 卡。"
+    },
+    "loadMore": "加载更多",
+    "removed": {
+      "title": "已移除记录（{{count}}）",
+      "restore": "恢复"
+    }
+  }
+}

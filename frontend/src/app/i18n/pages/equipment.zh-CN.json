@@ -1,0 +1,83 @@
+{
+  "equipment": {
+    "title": "耗材",
+    "loading": "装载设备...",
+    "profile": {
+      "new": "新的个人资料",
+      "namePlaceholder": "个人资料名称",
+      "create": "创建",
+      "rename": "重命名个人资料",
+      "delete": "删除个人资料"
+    },
+    "group": {
+      "machine": "机器",
+      "accessories": "配件",
+      "cleaning": "清洁"
+    },
+    "empty": {
+      "machine": "此配置文件中还没有机器。",
+      "accessories": "此配置文件中还没有配件。",
+      "cleaning": "还没有清洁计划。"
+    },
+    "cleaning": {
+      "addSuggested": "添加建议任务",
+      "adding": "添加...",
+      "suggestHint": "建议与此设置中的设备相匹配，并且所有启动均已关闭。",
+      "switchOn": "开启",
+      "switchOff": "关闭",
+      "markDone": "标记完成",
+      "remove": "删除",
+      "every": "每（天）",
+      "at": "在",
+      "starting": "开始",
+      "lastDone": "上次完成 {{date}}"
+    },
+    "state": {
+      "off": "关闭",
+      "dueNow": "现在到期",
+      "dueLaterToday": "今天晚些时候到期",
+      "overdueOne": "逾期1天",
+      "overdueMany": "逾期 {{days}} 天",
+      "dueInOne": "1 天内到期",
+      "dueInMany": "{{days}} 天后到期",
+      "untracked": "未追踪",
+      "supplyOverdueOne": "逾期1天",
+      "supplyOverdueMany": "逾期 {{days}} 天",
+      "supplyLeftOne": "还剩 1 天",
+      "supplyLeftMany": "还剩 {{days}} 天"
+    },
+    "add": {
+      "placeholder": "添加装备...",
+      "button": "添加"
+    },
+    "item": {
+      "unnamed": "未命名",
+      "edit": "编辑",
+      "remove": "删除",
+      "brand": "品牌",
+      "model": "型号",
+      "inUseSince": "使用以来",
+      "replaceEvery": "每（天）更换一次",
+      "defaultDays": "默认 {{days}}",
+      "notTracked": "未追踪",
+      "inUseSinceLabel": "自 {{date}} 起使用",
+      "replaceBy": "替换为 {{date}}"
+    },
+    "confirm": {
+      "removeItem": "删除这个 {{type}} 吗？",
+      "removeProfile": "删除配置文件“{{name}}”及其中的所有内容？"
+    },
+    "errors": {
+      "removeFailed": "无法删除该项目。",
+      "loadFailed": "设备加载失败。",
+      "suggestFailed": "无法添加建议的任务。",
+      "markDoneFailed": "无法将其标记为已完成。",
+      "removeTaskFailed": "无法删除该任务。",
+      "saveFailed": "无法保存该更改。",
+      "createProfileFailed": "无法创建配置文件。",
+      "renameProfileFailed": "无法重命名配置文件。",
+      "removeProfileFailed": "无法删除配置文件。",
+      "replaceEveryNotNumber": "每更换一次必须是几天。"
+    }
+  }
+}
