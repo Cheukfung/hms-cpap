@@ -1,4 +1,4 @@
-name: Simplified Chinese build and smoke test
+name: Simplified Chinese build, test and publish
 on:
   push:
     branches: [master]
@@ -8,6 +8,9 @@ on:
       - 'compose.dokploy.yml'
       - '.github/workflows/zh-smoke.yml'
   workflow_dispatch:
+concurrency:
+  group: hms-cpap-zh-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -42,3 +45,46 @@ jobs:
       - name: Clean up test-only containers and volumes
         if: always()
         run: docker compose -f compose.dokploy.yml down -v
+
+  publish:
+    needs: smoke
+    if: github.repository == 'Cheukfung/hms-cpap' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read upstream version
+        id: version
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish multi-architecture Chinese image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.zh
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/cheukfung/hms-cpap:latest
+            ghcr.io/cheukfung/hms-cpap:${{ steps.version.outputs.version }}-zh
+            ghcr.io/cheukfung/hms-cpap:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Cheukfung/hms-cpap
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}-zh
+            org.opencontainers.image.description=HMS-CPAP with Simplified Chinese web UI
+          cache-from: type=gha,scope=hms-zh
+          cache-to: type=gha,mode=max,scope=hms-zh

@@ -1,0 +1,25 @@
+services:
+  hms-cpap:
+    image: ${HMS_CPAP_IMAGE:-ghcr.io/cheukfung/hms-cpap:latest}
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      DB_TYPE: sqlite
+      CPAP_SOURCE: ${CPAP_SOURCE:-bmc}
+      CPAP_FORMAT: ${CPAP_FORMAT:-bmc}
+      CPAP_LOCAL_DIR: /data/card-import
+    volumes:
+      - hms_cpap_config:/config
+      - hms_cpap_data:/data
+    # By default no port is reachable externally: use an authenticated private
+    # reverse proxy or set a trusted LAN IP explicitly (never 0.0.0.0 on WAN).
+    ports:
+      - "${HMS_CPAP_BIND_IP:-127.0.0.1}:${HMS_CPAP_PORT:-8893}:8893"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  hms_cpap_config:
+  hms_cpap_data:

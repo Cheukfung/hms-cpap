@@ -1,7 +1,7 @@
 # The source checkout is upstream v9.2.3 (75252ae). Keep the backend/image
 # pinned to that exact release; only rebuild and replace the Angular frontend.
 ARG HMS_CPAP_BASE_IMAGE=ghcr.io/hms-homelab/hms-cpap:9.2.3@sha256:3004d61ec7ec517d4256fd00ef4cb247b0c31cc4ed64584963d3a6e68810b176
-FROM node:22-slim AS ui-builder
+FROM --platform=$BUILDPLATFORM node:22-slim AS ui-builder
 WORKDIR /ui
 COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund

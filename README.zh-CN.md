@@ -9,9 +9,14 @@
 3. Deploy，等待镜像构建、健康检查通过，打开 Setup 完成机器配置。用户可按需开启 Dokploy Auto Deploy（Git push 触发）。`hms_cpap_config` 和 `hms_cpap_data` 是持久卷，不随重新部署消失。需要迁移现有实例时，先停止旧实例的写入并备份整个 `/config`、`/data`，不要让两实例写同一数据库。
 4. `Dockerfile.zh` 使用上游同版本且固定 digest 的 amd64/arm64 预构建镜像，替换前端资源，不重新编译或更改原解析器。若使用 GHCR 镜像代理，可设 `HMS_CPAP_BASE_IMAGE=ghcr-mirror.example.com/hms-homelab/hms-cpap:9.2.3@sha256:3004d61ec7ec517d4256fd00ef4cb247b0c31cc4ed64584963d3a6e68810b176`（代理必须提供相同 digest）。
 
-## Synology 使用（可选）
+## GitHub Actions 预构建镜像与群晖
 
-本仓库不自动迁移既有 NAS 实例。可在支持 Docker 的机器上 `docker build -f Dockerfile.zh -t hms-cpap-zh:9.2.3 .`，将镜像加载到 NAS 后，在现有 Compose 中只替换 `image` 为 `hms-cpap-zh:9.2.3`（保留原有 volumes、权限组、端口、环境变量）。操作前先备份，保留原镜像供恢复。
+每次 master 分支的前端或镜像配置变更，Actions 先校验翻译、构建并启动测试容器，再发布 amd64/arm64 镜像至 GHCR。镜像名称 `ghcr.io/cheukfung/hms-cpap:latest`；版本标签如 `9.2.3-zh`，也可使用 `sha-<完整提交 SHA>` 固定到指定构建。
+
+- 群晖已有 HMS-CPAP 项目：先备份 `/config`、`/data`，然后只需替换 Compose 文件的 `image` 为 `ghcr.io/cheukfung/hms-cpap:9.2.3-zh`，或使用你的 GHCR 镜像代理对应地址（保持其他 volumes、权限组、端口、环境变量及 SD 卡复制路径不变）。拉取新版镜像并重新创建容器；保留原镜像供回滚。
+- Dokploy 使用预构建镜像：选择本仓库的 `compose.image.yml`，不再编译前端。默认以本机回环地址绑定，仍不要裸露至公网。GitHub Actions 完成镜像发布后再部署。
+
+本仓库不会自动接触或迁移既有 NAS 的医疗数据。
 
 ## 本地校验
 
