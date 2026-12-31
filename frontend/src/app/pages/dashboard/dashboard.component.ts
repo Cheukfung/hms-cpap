@@ -14,6 +14,7 @@ import { LanguageService } from '../../services/language.service';
 import { KeyMetricsComponent, KeyMetricsData } from '../../components/dashboard/key-metrics.component';
 import { OximetryRowComponent, OximetryRowData } from '../../components/dashboard/oximetry-row.component';
 import { AiSummaryComponent } from '../../components/dashboard/ai-summary.component';
+import { ChineseNightSummaryComponent } from '../../components/dashboard/chinese-night-summary.component';
 import { TherapyInsightsComponent } from '../../components/dashboard/therapy-insights.component';
 import { StrMetricsComponent, StrMetricsData } from '../../components/dashboard/str-metrics.component';
 import { EventsBreakdownComponent, EventsBreakdownData, NightEventInput } from '../../components/dashboard/events-breakdown.component';
@@ -27,7 +28,7 @@ import { RealtimeStatusComponent, RealtimeStatusData } from '../../components/da
 import { As11LiveComponent } from '../../components/dashboard/as11-live.component';
 import { PrismaLiveComponent } from '../../components/dashboard/prisma-live.component';
 import { MlIntelligenceComponent } from '../../components/dashboard/ml-intelligence.component';
-import { DashboardData, TrendPoint, OximetryData, SessionListItem, SleepIndexBand, MyAirComparisonRow } from '../../models/session.model';
+import { DashboardData, TrendPoint, OximetryData, SessionListItem, SleepIndexBand, MyAirComparisonRow, SessionEvent } from '../../models/session.model';
 import { MyAirCompareComponent } from '../../components/dashboard/myair-compare.component';
 import { UpdateBannerComponent } from '../../components/dashboard/update-banner.component';
 import { detectDesaturations, odiPerHour, inferSampleSec } from '../../utils/signal-analysis';
@@ -46,7 +47,7 @@ const MODE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, KeyMetricsComponent, OximetryRowComponent, AiSummaryComponent,
+  imports: [CommonModule, KeyMetricsComponent, OximetryRowComponent, AiSummaryComponent, ChineseNightSummaryComponent,
             TherapyInsightsComponent, StrMetricsComponent, EventsBreakdownComponent, ApneaTimeGaugeComponent,
             PressureSectionComponent, RespiratoryMetricsComponent, RealtimeStatusComponent,
             As11LiveComponent, PrismaLiveComponent, MlIntelligenceComponent, MyAirCompareComponent, UpdateBannerComponent, TranslatePipe,
@@ -93,7 +94,7 @@ const MODE_LABELS: Record<string, string> = {
           <div class="index-caption">
             <div class="index-title">{{ 'dashboard.page.cpapdashIndex' | translate }}</div>
             <div class="index-sub" [style.color]="bandColor(data!.sleep_index_7night_band)">
-              {{ bandLabel(data!.sleep_index_7night_band) }} &middot; 7-night average
+              {{ bandLabel(data!.sleep_index_7night_band) }} &middot; {{ 'dashboard.page.sevenNightAverage' | translate }}
             </div>
           </div>
         </div>
@@ -152,9 +153,19 @@ const MODE_LABELS: Record<string, string> = {
       <!-- Two-column layout for Summary + Insights. The regenerate button is a
            control, not a card, so its row stays; with no insights it takes
            the full width. -->
-      <div class="two-col" [class.single]="!insights.length" *ngIf="!isEmpty">
+      <div class="two-col" [class.single]="showChineseDataSummary || !insights.length" *ngIf="!isEmpty">
         <!-- 3. AI Session Summary -->
-        <div class="ai-summary-wrapper">
+        <div class="ai-summary-wrapper" [class.zh-summary]="showChineseDataSummary">
+          <ng-container *ngIf="showChineseDataSummary; else defaultAiSummary">
+            <app-chinese-night-summary [night]="data?.latest_night" [daily]="chineseDaily"
+              [events]="chineseEvents" [oximetry]="chineseOximetry" [usageTarget]="usageTarget" />
+            <details class="zh-original">
+              <summary>原始 AI 摘要（内置离线模型通常使用英文）</summary>
+              <ng-container *ngTemplateOutlet="originalAiSummary"></ng-container>
+            </details>
+          </ng-container>
+          <ng-template #defaultAiSummary><ng-container *ngTemplateOutlet="originalAiSummary"></ng-container></ng-template>
+          <ng-template #originalAiSummary>
           <app-ai-summary [summaryText]="aiSummaryText" *ngIf="hasCardData(aiSummaryText); else noSummary">
             <button header-action class="refresh-summary-btn btn-secondary"
               [disabled]="summaryRefreshing || !data?.latest_night?.date"
@@ -181,9 +192,14 @@ const MODE_LABELS: Record<string, string> = {
               </div>
             </div>
           </ng-template>
+          </ng-template>
         </div>
         <!-- 4. Therapy Insights -->
-        <app-therapy-insights [insights]="insights" *ngIf="insights.length" />
+        <app-therapy-insights [insights]="insights" *ngIf="!showChineseDataSummary && insights.length" />
+        <details class="zh-original" *ngIf="showChineseDataSummary && insights.length">
+          <summary>其他自动分析（原文）</summary>
+          <app-therapy-insights [insights]="insights" />
+        </details>
       </div>
 
       <!-- 5. STR Daily Metrics -->
@@ -275,6 +291,10 @@ const MODE_LABELS: Record<string, string> = {
     @media (max-width: 768px) { .charts { grid-template-columns: 1fr; } }
     .ai-summary-wrapper { display: flex; flex-direction: column; }
     .ai-summary-wrapper app-ai-summary { display: block; flex: 1; min-height: 0; }
+    .zh-summary { gap: .75rem; }
+    .zh-original { background: #1e1e2f; border: 1px solid #333; border-radius: 12px; overflow-wrap: anywhere; }
+    .zh-original > summary { padding: .85rem 1rem; cursor: pointer; color: #bbb; font-size: .86rem; line-height: 1.5; }
+    .zh-original[open] > summary { border-bottom: 1px solid #333; }
     .ai-summary-empty {
       flex: 1; display: flex; flex-direction: column;
       background: #1e1e2f; border: 1px solid #333; border-radius: 12px; padding: 1.25rem; box-sizing: border-box;
@@ -368,6 +388,13 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   watchNight: WatchNight | null = null;
   watchTrend: WatchNight[] = [];
   aiSummaryText = '';
+  // Separate same-night inputs for the deterministic Chinese summary. Reset
+  // on a fresh dashboard response and guard asynchronous requests by token.
+  chineseDaily: Record<string, unknown> | null = null;
+  chineseEvents: SessionEvent[] | null = null;
+  chineseOximetry: OximetryData | null = null;
+  private chineseNightLoad = 0;
+  get showChineseDataSummary(): boolean { return this.lang.current() === 'zh-CN'; }
   insights: any[] = [];
   strMetrics: StrMetricsData | null = null;
   eventsData: EventsBreakdownData | null = null;
@@ -530,6 +557,10 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** The dashboard, its summary, insights and predictions (SDD-092: reloadable). */
   private loadNightData() {
     this.api.getDashboard().subscribe(d => {
+      const chineseLoad = ++this.chineseNightLoad;
+      this.chineseDaily = null;
+      this.chineseEvents = null;
+      this.chineseOximetry = null;
       this.data = d;
       const mode = d.latest_night.therapy_mode || '0';
       // MODE_LABELS holds device modes (CPAP, APAP, ASVAuto) which are ResMed's
@@ -587,6 +618,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.apneaStored = null;
         this.api.getSessionEvents(night).subscribe({
           next: (events) => {
+            if (chineseLoad === this.chineseNightLoad) this.chineseEvents = events ?? [];
             this.apneaByType = apneaTimeByType(events);
             this.nightEvents = events ?? [];
             // As the CpapDash app: with no event lengths, the sessions' stored
@@ -603,6 +635,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
           next: (rows) => {
             if (rows?.length) {
               const r = rows[0];
+              if (chineseLoad === this.chineseNightLoad) this.chineseDaily = r;
 
               // SDD-024. Everything below this line reads the per-TYPE indices
               // (oai/cai/hi/rin), and a machine that does not classify its
@@ -704,6 +737,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         // Fetch O2Ring oximetry for latest night
         this.api.getSessionOximetry(d.latest_night.date).subscribe({
           next: (oxi) => {
+            if (chineseLoad === this.chineseNightLoad && oxi) this.chineseOximetry = oxi;
             if (oxi?.spo2?.length) {
               const validSpo2 = oxi.spo2.map(v => Number(v)).filter(v => !isNaN(v) && v > 0 && v < 255);
               const validHr = oxi.heart_rate.map(v => Number(v)).filter(v => !isNaN(v) && v > 0 && v < 255);

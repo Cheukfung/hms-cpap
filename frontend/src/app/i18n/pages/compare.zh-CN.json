@@ -1,17 +1,17 @@
 {
   "compare": {
-    "title": "比较住宿天数",
-    "backToSessions": "疗程记录",
-    "aligned": "两个晚上都与经过的时间对齐",
-    "loading": "两晚加载中……",
+    "title": "对比两晚治疗记录",
+    "backToSessions": "治疗记录",
+    "aligned": "两晚的波形按治疗开始后的相对时间对齐",
+    "loading": "正在加载两晚数据…",
     "zoomIn": "放大",
     "zoomOut": "缩小",
     "resetZoom": "重置缩放",
     "fullScreen": "全屏",
     "closeFullScreen": "关闭",
-    "panHint": "滚动/捏合进行缩放，拖动进行平移",
-    "signalsTitle": "信号",
-    "signalsHint": "（点击最大化）",
-    "loadFailed": "无法加载疗程之一。"
+    "panHint": "滚动鼠标或双指缩放，拖动查看不同时间段",
+    "signalsTitle": "呼吸波形",
+    "signalsHint": "（点击放大）",
+    "loadFailed": "无法加载其中一晚的治疗记录。"
   }
 }

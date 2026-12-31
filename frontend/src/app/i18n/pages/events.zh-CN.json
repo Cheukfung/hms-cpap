@@ -8,12 +8,12 @@
       "any": "不限"
     },
     "table": {
-      "night": "睡眠日",
+      "night": "治疗日期",
       "time": "时间",
       "type": "类型",
-      "duration": "时长",
+      "duration": "持续时间",
       "details": "详情",
-      "openNight": "查看该晚"
+      "openNight": "查看当晚治疗记录"
     },
     "empty": "没有符合筛选条件的事件。",
     "loadMore": "加载更多"

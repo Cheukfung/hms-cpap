@@ -20,7 +20,8 @@
       "queueFailed": "Zusammenfassung konnte nicht eingereiht werden",
       "summaryFailed": "Für diese Nacht wurde keine Zusammenfassung geschrieben",
       "summaryFailedReason": "Für diese Nacht wurde keine Zusammenfassung geschrieben: {{reason}}",
-      "unknown": "Unbekannt"
+      "unknown": "Unbekannt",
+      "sevenNightAverage": "7-night average"
     },
     "chart": {
       "ahiTrend": "AHI-Verlauf (30 Tage)",

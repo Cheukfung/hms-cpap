@@ -1,17 +1,17 @@
 {
   "haOwner": {
-    "title": "通过 CpapDash 集成发送到 Home Assistant ({{name}})",
-    "body": "安装集成时，该计算机不使用 MQTT。要再次使用 MQTT，请删除 Home Assistant 中的集成，或再次按“通过 MQTT 发送”。",
-    "settingsNote": "下面的 MQTT 设置将保持保存，并在机器再次通过 MQTT 发送后再次使用。",
+    "title": "通过 CpapDash 集成发送至 Home Assistant（{{name}}）",
+    "body": "启用此集成后，该呼吸机不再通过 MQTT 上报。要恢复 MQTT，请在 Home Assistant 中移除该集成，或点击“恢复 MQTT 上报”。",
+    "settingsNote": "以下 MQTT 设置会保留，恢复 MQTT 上报后自动生效。",
     "connected": "集成已连接。",
     "lastSeen": {
-      "min": "上次看到该集成是在 {{n}} 分钟前。",
-      "hours": "上次看到该集成是在 {{n}} 小时前。",
-      "days": "上次看到该集成是在 {{n}} 天前。"
+      "min": "集成最近连接：{{n}} 分钟前。",
+      "hours": "集成最近连接：{{n}} 小时前。",
+      "days": "集成最近连接：{{n}} 天前。"
     },
     "never": "集成尚未连接。",
-    "release": "再次发送 MQTT",
-    "releasing": "再次通过 MQTT 发送...",
-    "releaseFailed": "无法再次通过 MQTT 发送：{{error}}"
+    "release": "恢复 MQTT 上报",
+    "releasing": "正在恢复 MQTT 上报…",
+    "releaseFailed": "恢复 MQTT 上报失败：{{error}}"
   }
 }

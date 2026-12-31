@@ -20,7 +20,8 @@
       "queueFailed": "No se pudo poner el resumen en cola",
       "summaryFailed": "No se escribió ningún resumen para esta noche",
       "summaryFailedReason": "No se escribió ningún resumen para esta noche: {{reason}}",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "sevenNightAverage": "7-night average"
     },
     "chart": {
       "ahiTrend": "Tendencia del IAH (30 días)",

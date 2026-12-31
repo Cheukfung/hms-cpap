@@ -20,7 +20,8 @@
       "queueFailed": "Failed to queue summary",
       "summaryFailed": "No summary was written for this night",
       "summaryFailedReason": "No summary was written for this night: {{reason}}",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "sevenNightAverage": "7-night average"
     },
     "chart": {
       "ahiTrend": "AHI Trend (30 days)",

@@ -1,22 +1,22 @@
 {
   "reports": {
     "form": {
-      "summary": "摘要报告",
+      "summary": "治疗摘要",
       "clinician": "临床报告",
       "compliance": "依从性报告"
     },
     "compliance": {
-      "nights": "睡眠日",
+      "nights": "治疗天数",
       "hours": "小时",
-      "share": "睡眠日占比",
-      "ruleSentence": "至少 {{share}}% 的睡眠日使用不低于 {{hours}} 小时。"
+      "share": "治疗天数占比",
+      "ruleSentence": "至少 {{share}}% 的统计日期使用满 {{hours}} 小时。"
     },
     "pdf": {
-      "clinicianDesc": "供医生参考的详细 PDF：按日期范围和月份统计治疗数据、设备设置变化、CMS 依从性检查，并附最近一晚及指标最差一晚的详情。",
+      "clinicianDesc": "供医生参考的详细 PDF：包含按统计时段和月份汇总的治疗数据、呼吸机设置变化、CMS 依从性评估，以及最近一晚和指标最差一晚的详细数据。",
       "clinicianBadge": "临床报告",
-      "complianceDesc": "依从性 PDF：判定指定日期范围内是否达到设定规则。范围内每一晚均计入，未使用的当晚计为未达标。附每日记录日历及统计数据。",
+      "complianceDesc": "评估指定日期范围内是否符合设定的依从性要求。范围内每天均纳入统计，未使用的日期计为未达标。报告附每日记录和统计数据。",
       "complianceBadge": "依从性",
-      "ruleShort": "{{p}}% 的睡眠日 ≥ {{h}} 小时"
+      "ruleShort": "至少 {{p}}% 的日期使用 ≥ {{h}} 小时"
     },
     "messages": {
       "generateFailed": "生成报告失败",
@@ -34,7 +34,7 @@
       "heading": "已生成报告",
       "empty": "暂无报告。",
       "period": "日期范围",
-      "nights": "睡眠日数",
+      "nights": "记录天数",
       "created": "生成时间",
       "status": "状态",
       "actions": "操作",

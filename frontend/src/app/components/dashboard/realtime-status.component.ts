@@ -28,7 +28,7 @@ export interface RealtimeStatusData {
           </div>
           <div class="rt-content">
             <div class="rt-label">{{ 'dashboard.realtime.sessionStatus' | translate }}</div>
-            <div class="rt-value">{{ data.sessionStatus | titlecase }}</div>
+            <div class="rt-value">{{ (data.sessionStatus === 'active' ? 'dashboard.keyMetrics.running' : data.sessionStatus === 'completed' ? 'dashboard.keyMetrics.completed' : 'dashboard.page.unknown') | translate }}</div>
           </div>
         </div>
         <div class="rt-card" *ngIf="data.sessionDuration">
