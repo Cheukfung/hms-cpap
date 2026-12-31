@@ -1,3 +1,4 @@
+import { EventDisplay } from '../../services/event-display.service';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -47,7 +48,7 @@ export class EventsComponent implements OnInit {
   selected = new Set<string>(EVENT_TYPES);
 
   constructor(private api: CpapApiService, private router: Router,
-              private cdr: ChangeDetectorRef) {}
+              public display: EventDisplay, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() {
     this.load();
@@ -130,21 +131,5 @@ export class EventsComponent implements OnInit {
   clockTime(ts: string): string {
     const sp = ts?.indexOf(' ') ?? -1;
     return sp >= 0 ? ts.slice(sp + 1) : ts;
-  }
-
-  fmtDur(val: string | number | null): string {
-    const s = Math.round(+(val || 0));
-    if (s <= 0) return '-';
-    return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
-  }
-
-  fmtDetails(details: string | null): string {
-    if (!details) return '';
-    try {
-      const d = JSON.parse(details);
-      return Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(', ');
-    } catch {
-      return details;
-    }
   }
 }

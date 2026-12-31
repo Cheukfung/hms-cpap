@@ -7,6 +7,7 @@ export type EventRowKey = 'obstructive' | 'central' | 'hypopneas' | 'unclassifie
 
 /** One event on the card: where it is drawn, when it began, how long it lasted. */
 export interface NightEventItem {
+  type: string;
   idx: number;            // its place in the night, 0-based
   row: EventRowKey;
   label: string;          // the row's i18n key
@@ -16,7 +17,7 @@ export interface NightEventItem {
   seconds: number;        // its length; 0 when the machine does not time it
 }
 
-/** The stored event types, by the row they are drawn in. Clear airway is central. */
+/** The stored event types, by the row they are drawn in. Clear Airway shares a row but retains its own tooltip. */
 const ROW_OF: Record<string, EventRowKey> = {
   'Obstructive': 'obstructive', 'Central': 'central', 'Clear Airway': 'central',
   'Hypopnea': 'hypopneas', 'Apnea': 'unclassified', 'RERA': 'reras',
@@ -42,6 +43,6 @@ export function nightEventItems(
     const row = ROW_OF[e.event_type];
     const d = parseFloat(String(e.duration_seconds ?? ''));
     const m = /(\d{2}):(\d{2})/.exec(t.includes('T') ? t.split('T')[1] : t.split(' ')[1] ?? '');
-    return { idx, row, ...ROW_LOOK[row], time: m ? `${m[1]}:${m[2]}` : '', seconds: d > 0 ? d : 0 };
+    return { idx, type: e.event_type, row, ...ROW_LOOK[row], time: m ? `${m[1]}:${m[2]}` : '', seconds: d > 0 ? d : 0 };
   });
 }

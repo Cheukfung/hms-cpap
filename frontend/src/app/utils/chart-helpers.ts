@@ -78,7 +78,8 @@ export function formatTimestamps(timestamps: string[]): string[] {
   });
 }
 
-export function eventAnnotations(events: SessionEvent[], labels: string[], timestamps: string[]): any[] {
+export function eventAnnotations(events: SessionEvent[], labels: string[], timestamps: string[],
+                                 onStart?: (index: number, event: SessionEvent) => void): any[] {
   if (!events?.length || !timestamps?.length) return [];
 
   const tsMs = timestamps.map(t => new Date((t || '').replace(' ', 'T')).getTime());
@@ -94,8 +95,10 @@ export function eventAnnotations(events: SessionEvent[], labels: string[], times
     const dur = Number(e.duration_seconds) || 0;
     const color = eventColor(e.event_type);
 
+    const x1 = fractionalIndex(startMs, tsMs);
+    // A clipped off-screen marker must not become a tooltip on the first/last sample.
+    if (startMs >= tsMs[0] && startMs <= tsMs[tsMs.length - 1]) onStart?.(Math.round(x1), e);
     if (dur > 0) {
-      const x1 = fractionalIndex(startMs, tsMs);
       let x2 = fractionalIndex(startMs + dur * 1000, tsMs);
       if (x2 - x1 < MIN_W) x2 = x1 + MIN_W;
       annotations.push({
@@ -108,7 +111,7 @@ export function eventAnnotations(events: SessionEvent[], labels: string[], times
       });
     } else {
       // Zero-duration events (e.g. RERA) render as a dashed marker line.
-      const x = fractionalIndex(startMs, tsMs);
+      const x = x1;
       annotations.push({
         type: 'line',
         xMin: x,

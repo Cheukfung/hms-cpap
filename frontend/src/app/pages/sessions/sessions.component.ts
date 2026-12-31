@@ -1,5 +1,6 @@
 import { reportError, writerKey } from '../../utils/report';
 import { isGradable, indexLabelKey, isSummaryOnlyNight, isMachineSummaryNight } from '../../utils/index-kind';
+import { EventDisplay } from '../../services/event-display.service';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { LiveService } from '../../services/live.service';
@@ -29,6 +30,7 @@ export class SessionsComponent implements OnInit, OnDestroy {
   openMenu: string | null = null;
   sleephqEnabled = false;   // gates the per-session "Upload to SleepHQ" action
   // SDD-092: reload when a night is stored, not on a clock.
+  readonly display = inject(EventDisplay);
   private readonly live = inject(LiveService);
   private liveSub: Subscription | null = null;
 

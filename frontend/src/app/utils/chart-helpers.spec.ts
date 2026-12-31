@@ -82,3 +82,16 @@ test(`zoomed to ${BREATH_WINDOW_SEC} s, each breath gets a line and every other 
 test('a night without breaths has no overlay', () => {
   assert.deepEqual(breathAnnotations([], ts, 3, 4), []);
 });
+
+test('event hover preserves raw types and spans without assigning clipped events to visible samples', () => {
+  const events = [
+    ev('Apnea', '2030-07-01 22:59:00', '30'),
+    ev('Clear Airway', '2030-07-01 23:03:56', '12'),
+    ev('Central', '2030-07-01 23:04:21', '11'),
+    ev('RERA', '2030-07-01 23:10:00', '0'),
+  ];
+  const found: [number, string][] = [];
+  const spans = eventAnnotations(events, [], ts, (i, e) => found.push([i, e.event_type]));
+  assert.deepEqual(found, [[4, 'Clear Airway'], [4, 'Central']]);
+  assert.deepEqual(spans, eventAnnotations(events, [], ts));
+});

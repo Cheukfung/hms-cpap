@@ -1,3 +1,5 @@
+import { EventDisplay } from '../../services/event-display.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit, ViewChild, ElementRef, OnDestroy, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { LiveService } from '../../services/live.service';
@@ -91,15 +93,6 @@ const SIGNAL_DEFS: SignalDef[] = [
   { key: 'breath_flow_limitation', titleKey: 'sessionDetail.breathFlowLimitation', unit: '0-1', color: '#ef5350', yMin: 0, yMax: 1, source: 'breaths', fill: true },
 ];
 
-/** SDD-001 F1: the stored event name's i18n key under sessionDetail.eventType. */
-const EVENT_TYPE_KEYS: Record<string, string> = {
-  'obstructive': 'obstructive', 'central': 'central', 'hypopnea': 'hypopnea',
-  'apnea': 'apnea', 'clear airway': 'clearAirway', 'rera': 'rera', 'csr': 'csr',
-  'flow limitation': 'flowLimitation', 'periodic breathing': 'periodicBreathing',
-  'large leak': 'largeLeak', 'vibratory snore': 'vibratorySnore',
-  'desaturation': 'desaturation', 'other': 'other',
-};
-
 @Component({
   selector: 'app-session-detail',
   standalone: true,
@@ -154,7 +147,7 @@ const EVENT_TYPE_KEYS: Record<string, string> = {
           <!-- SDD-024: an apnea-only index is named for what it is and gets no bands. -->
           <app-gauge [value]="num(session.ahi)" [max]="30" [arc]="true" mode="marker" [size]="130" [stroke]="12"
                      [zones]="isGradable(session) ? ahiZones : []" [color]="isGradable(session) ? null : '#94A3B8'"
-                     [text]="fmtIndex(session.ahi, '0.00')" unit="events/h" [label]="indexLabelKey(session) | translate" />
+                     [text]="fmtIndex(session.ahi, '0.00')" [unit]="display.chinese ? ('events.display.perHour' | translate) : 'events/h'" [label]="indexLabelKey(session) | translate" />
         </div>
         <div class="ng-card">
           <app-gauge [value]="hoursOf(session.duration_hours)" [max]="usageTarget" mode="fill" [zones]="usageZones"
@@ -172,7 +165,7 @@ const EVENT_TYPE_KEYS: Record<string, string> = {
           [value]="isLive ? liveDuration : fmtDuration(session.duration_hours)" unit=""
           icon="fa-solid fa-clock-rotate-left" iconColor="#60a5fa" />
         <app-metric-card *ngIf="machineSummary && summaryValue('ahi', 2) as v"
-          [label]="'sessionDetail.summaryAhi' | translate" [value]="v" unit="events/h"
+          [label]="'sessionDetail.summaryAhi' | translate" [value]="v" [unit]="display.chinese ? ('events.display.perHour' | translate) : 'events/h'"
           icon="fa-solid fa-lungs-virus" iconColor="#60a5fa" />
         <app-metric-card *ngIf="summaryOnly && summaryValue('mask_press_50') as v"
           [label]="'sessionDetail.summaryPressure' | translate" [value]="v" unit="cmH2O"
@@ -214,6 +207,42 @@ const EVENT_TYPE_KEYS: Record<string, string> = {
           {{ 'sessionDetail.desatBadge' | translate }}: {{ nightDesats }}<ng-container *ngIf="nightOdi !== null"> (ODI {{ nightOdi.toFixed(1) }}/h)</ng-container>
         </span>
       </div>
+
+      @if (display.chinese && events.length) {
+        <details class="night-event-list" (toggle)="listOpen = $any($event.target).open">
+          <summary>{{ 'events.display.list' | translate }} ({{ events.length }})</summary>
+          @if (listOpen) {
+            <label>{{ 'events.table.type' | translate }}
+              <select [(ngModel)]="eventFilter">
+                <option value="">{{ 'events.display.all' | translate }}</option>
+                @for (type of listTypes; track type) {
+                  <option [value]="type">{{ display.type(type) }}</option>
+                }
+              </select>
+            </label>
+            <div class="event-scroll">
+              <table>
+                <thead><tr>
+                  <th>{{ 'events.table.time' | translate }}</th>
+                  <th>{{ 'events.table.type' | translate }}</th>
+                  <th>{{ 'events.table.duration' | translate }}</th>
+                  <th>{{ 'events.table.details' | translate }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (e of listedEvents; track $index) {
+                    <tr>
+                      <td>{{ eventClock(e.event_timestamp) }}</td>
+                      <td>{{ display.type(e.event_type) }}</td>
+                      <td>{{ display.duration(e.duration_seconds) }}</td>
+                      <td>{{ display.details(e.details) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </details>
+      }
 
       <!-- DETAIL VIEW -->
       <div class="detail-section" *ngIf="selectedSignal" [class.expanded]="isExpanded">
@@ -416,6 +445,13 @@ const EVENT_TYPE_KEYS: Record<string, string> = {
     .overview-card canvas { width: 100% !important; height: 60px !important; }
 
     /* Doughnut */
+    .night-event-list { margin: 1rem 0; }
+    .night-event-list summary { cursor: pointer; margin-bottom: .5rem; }
+    .night-event-list select { padding: .35rem; }
+    .event-scroll { overflow: auto; max-height: 20rem; }
+    .event-scroll table { width: 100%; text-align: left; font-size: .875rem; }
+    .event-scroll :is(th,td) { white-space: nowrap; padding: .4rem; }
+    .event-scroll td:last-child { white-space: normal; overflow-wrap: anywhere; min-width: 10em; }
     .doughnut-section { margin-top: 0.75rem; }
     .doughnut-container { max-width: 300px; margin: 0 auto; }
 
@@ -492,13 +528,24 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
    * machine's clock). Applied to the start time and to every chart of the
    * night: the O2 ring's samples are stored on the machine's clock as well.
    */
-  private clockShiftS = 0;
+  clockShiftS = 0;
 
   // Raw data
   signalData: SignalData | null = null;
   private vitalsData: VitalsData | null = null;
   private oximetryData: OximetryData | null = null;
-  private events: SessionEvent[] = [];
+  readonly display = inject(EventDisplay);
+  events: SessionEvent[] = [];
+  eventFilter = '';
+  listOpen = false;
+  get listTypes() { return [...new Set(this.events.map(e => e.event_type))]; }
+  get listedEvents() {
+    return this.eventFilter ? this.events.filter(e => e.event_type === this.eventFilter) : this.events;
+  }
+  eventClock(ts: string) { return ts ? shiftedClock(ts, this.clockShiftS, true) : '-'; }
+  private distributionLabels() {
+    return ['Obstructive', 'Central', 'Hypopnea', 'RERA'].map(type => this.display.type(type));
+  }
 
   // Labels
   signalLabels: string[] = [];
@@ -547,8 +594,7 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
 
   /** SDD-001 F1: a stored event name in the page's language. */
   eventTypeLabel(type: string): string {
-    const key = EVENT_TYPE_KEYS[(type || '').toLowerCase()];
-    return key ? this.t.instant('sessionDetail.eventType.' + key) : type;
+    return this.display.legend(type);
   }
 
   toggleExpand(): void {
@@ -575,7 +621,16 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
   private viewEnd = 0;
 
   constructor(private route: ActivatedRoute, private api: CpapApiService,
-              private t: TranslateService) {}
+              private t: TranslateService) {
+    this.t.onLangChange.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (!this.doughnutRef) return;
+      const chart = Chart.getChart(this.doughnutRef.nativeElement);
+      if (chart) {
+        chart.data.labels = this.distributionLabels();
+        chart.update('none');
+      }
+    });
+  }
 
   /** SDD-078 D3: the device(s) the night's oximetry came from, '' when none. */
   get oximetryDevice(): string {
@@ -589,6 +644,7 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    if (this.doughnutRef) Chart.getChart(this.doughnutRef.nativeElement)?.destroy();
     this.destroyCharts();
     this.stopPolling();
   }
@@ -1187,11 +1243,15 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
 
     // Event annotations. SDD-001: the machine's SpO2 chart draws the stored
     // desaturations and nothing else; every other chart draws everything but.
+    const starts = new Map<number, SessionEvent[]>();
     this.detailLegend = [];
     if (sig.showEvents && this.events.length) {
       const shown = this.events.filter(e =>
         sig.desat ? isDesaturation(e) : !isDesaturation(e));
-      evtAnns = eventAnnotations(shown, labels, timestamps);
+      evtAnns = eventAnnotations(shown, labels, timestamps, (index, event) => {
+        if (!starts.has(index)) starts.set(index, []);
+        starts.get(index)!.push(event);
+      });
       this.detailLegend = eventLegend(shown);
     }
 
@@ -1260,6 +1320,12 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
             borderColor: '#444',
             borderWidth: 1,
             callbacks: {
+              afterBody: items => {
+                if (!this.display.chinese || !items.length) return [];
+                return (starts.get(items[0].dataIndex) ?? []).map(e =>
+                  this.eventClock(e.event_timestamp) + ' ' + this.display.type(e.event_type) +
+                  (Number(e.duration_seconds) > 0 ? ' · ' + this.display.duration(e.duration_seconds) : ''));
+              },
               title: (items) => {
                 const idx = items[0]?.dataIndex;
                 if (idx === undefined) return '';
@@ -1368,7 +1434,8 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     if (!this.doughnutRef?.nativeElement || !this.session) return;
     const el = this.doughnutRef.nativeElement;
 
-    const labels = ['Obstructive', 'Central', 'Hypopnea', 'RERA'];
+    Chart.getChart(el)?.destroy();
+    const labels = this.distributionLabels();
     const data = [
       +(this.session.obstructive_apneas || 0),
       +(this.session.central_apneas || 0),

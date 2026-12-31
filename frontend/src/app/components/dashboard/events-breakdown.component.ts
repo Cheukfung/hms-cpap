@@ -159,6 +159,7 @@ const BAR_AFTER = 40;
 
     .ev-card { background: #1e1e2f; border: 1px solid #333; border-radius: 10px; padding: 0.9rem 1.1rem; }
     .ev-row { display: flex; align-items: center; gap: 8px; min-height: 22px; margin: 6px 0; }
+    .ev-lab:lang(zh) { white-space: normal; }
     .ev-lab { width: 110px; flex-shrink: 0; color: #b4bdd0; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ev-marks { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .ev-marks.small { gap: 3px; }
@@ -232,9 +233,10 @@ export class EventsBreakdownComponent {
 
   /** "Obstructive · 23:40 · 14.0 s"; no length for a type the machine does not time. */
   describe(it: NightEventItem): string {
-    const parts = [this.t.instant(it.label)];
+    const zh = this.t.getCurrentLang() === 'zh-CN';
+    const parts = [this.t.instant(zh && it.type === 'Clear Airway' ? 'dashboard.events.clearAirway' : it.label)];
     if (it.time) parts.push(it.time);
-    if (it.seconds > 0) parts.push(`${it.seconds.toFixed(1)} s`);
+    if (it.seconds > 0) parts.push(it.seconds.toFixed(1) + (zh ? this.t.instant('events.display.second') : ' s'));
     return parts.join(' · ');
   }
 

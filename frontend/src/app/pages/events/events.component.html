@@ -18,16 +18,12 @@
              [(ngModel)]="minDuration"
              (change)="onFilterChange()" class="dur-input" />
     </div>
-    <!-- Event type names come from the parser as ResMed's own labels
-         (Obstructive, Hypopnea, ClearAirway...). SDD-080 leaves them
-         untranslated on purpose: they are the machine's vocabulary and appear
-         identically in OSCAR and on the device, so translating them here would
-         make the two disagree. -->
+    <!-- Labels are localized. Selection and colors use the parser's original type. -->
     <div class="type-chips">
       <button *ngFor="let t of eventTypes" class="type-chip"
-              [class.on]="isChecked(t)"
+              [class.on]="isChecked(t)" [attr.aria-pressed]="isChecked(t)"
               [style.--chip-color]="typeColor(t)"
-              (click)="toggleType(t)">{{ t }}</button>
+              (click)="toggleType(t)">{{ display.type(t) }}</button>
     </div>
   </div>
 
@@ -48,9 +44,9 @@
           [title]="'events.table.openNight' | translate">
         <td>{{ r.sleep_day }}</td>
         <td class="mono">{{ clockTime(r.event_timestamp) }}</td>
-        <td><span class="type-badge" [style.background]="typeColor(r.event_type)">{{ r.event_type }}</span></td>
-        <td>{{ fmtDur(r.duration_seconds) }}</td>
-        <td class="details">{{ fmtDetails(r.details) }}</td>
+        <td><span class="type-badge" [style.background]="typeColor(r.event_type)">{{ display.type(r.event_type) }}</span></td>
+        <td>{{ display.duration(r.duration_seconds) }}</td>
+        <td class="details">{{ display.details(r.details) }}</td>
       </tr>
     </tbody>
   </table>
@@ -59,7 +55,7 @@
   <div class="empty" *ngIf="!loading && !rows.length && !loadError">
     {{ 'events.empty' | translate }}
   </div>
-  <div class="empty" *ngIf="loadError">{{ loadError }}</div>
+  <div class="empty" *ngIf="loadError">{{ 'events.display.loadError' | translate }}</div>
 
   <div class="load-more-bar" *ngIf="rows.length > 0 && hasMore">
     <button class="load-more" [disabled]="loadingMore" (click)="loadMore()">

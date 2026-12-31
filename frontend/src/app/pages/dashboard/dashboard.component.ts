@@ -1,3 +1,5 @@
+import { EventDisplay } from '../../services/event-display.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { reportError, writerKey } from '../../utils/report';
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit, NgZone, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -128,7 +130,7 @@ const MODE_LABELS: Record<string, string> = {
           </div>
           <div class="gauge-container">
             <canvas #eventsPie width="140" height="140"></canvas>
-            <div class="gauge-label">Events ({{liveSession.total_events}})</div>
+            <div class="gauge-label">{{ display.chinese ? ('events.title' | translate) : 'Events' }} ({{liveSession.total_events}})</div>
           </div>
         </div>
       </div>
@@ -403,7 +405,24 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   summaryRefreshMsg = '';
 
   constructor(private api: CpapApiService, private t: TranslateService,
-              private lang: LanguageService, private zone: NgZone) {}
+              private lang: LanguageService, private zone: NgZone) {
+    this.t.onLangChange.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.liveCharts.length) this.renderLiveCharts();
+      if (!this.eventsChartRef) return;
+      const chart = Chart.getChart(this.eventsChartRef.nativeElement);
+      if (chart) {
+        const labels = this.eventLabels();
+        chart.data.datasets.forEach((series, i) => series.label = labels[i]);
+        chart.update('none');
+      }
+    });
+  }
+
+  readonly display = inject(EventDisplay);
+  private eventLabels(live = false) {
+    return [this.display.type('Obstructive', 'OA'), this.display.type('Central', 'CA'),
+            this.display.type('Hypopnea', live ? 'Hypopnea' : 'H'), this.display.type('RERA')];
+  }
 
   fmtDuration(val: string | number | undefined): string {
     const hours = +(val || 0);
@@ -926,7 +945,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     // Duration thresholds: <4h red (below insurance compliance min),
     // 4–6h yellow (compliant but short), >=6h green.
     const durationColor = hours < 4 ? '#ef4444' : hours < 6 ? '#fbbf24' : '#4ade80';
-    makeGauge(this.ahiGaugeRef, ahi, 10, ahiColor, 'events/h', (v) => formatIndex(v));
+    makeGauge(this.ahiGaugeRef, ahi, 10, ahiColor, this.display.chinese ? this.t.instant('events.display.perHour') : 'events/h', (v) => formatIndex(v));
     makeGauge(this.durationGaugeRef, hours, 10, durationColor, this.fmtDuration(hours));
 
     if (this.liveSpO2) {
@@ -949,7 +968,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         const chart = new Chart(this.eventsPieRef.nativeElement, {
           type: 'doughnut',
           data: {
-            labels: ['OA', 'CA', 'Hypopnea', 'RERA'],
+            labels: this.eventLabels(true),
             datasets: [{
               data: [oa, ca, h, r],
               backgroundColor: ['#dc6b6b', '#c9966b', '#c9b96b', '#6b8dc9'],
@@ -1167,15 +1186,16 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.showEventsTrend = hasCardData(data, CARD_FIELDS.eventsTrend, { zeroIsEmpty: true });
     if (!this.showEventsTrend || !this.eventsChartRef?.nativeElement) return;
     const labels = data.map(p => (p['record_date'] || '').slice(5));
+    const names = this.eventLabels();
     this.charts.push(new Chart(this.eventsChartRef.nativeElement, {
       type: 'bar',
       data: {
         labels,
         datasets: [
-          { label: 'OA', data: data.map(p => +(p['oai'] || 0)), backgroundColor: 'rgba(248,113,113,0.7)', stack: 'e' },
-          { label: 'CA', data: data.map(p => +(p['cai'] || 0)), backgroundColor: 'rgba(251,146,60,0.7)', stack: 'e' },
-          { label: 'H', data: data.map(p => +(p['hi'] || 0)), backgroundColor: 'rgba(251,191,36,0.7)', stack: 'e' },
-          { label: 'RERA', data: data.map(p => +(p['rin'] || 0)), backgroundColor: 'rgba(74,222,128,0.7)', stack: 'e' },
+          { label: names[0], data: data.map(p => +(p['oai'] || 0)), backgroundColor: 'rgba(248,113,113,0.7)', stack: 'e' },
+          { label: names[1], data: data.map(p => +(p['cai'] || 0)), backgroundColor: 'rgba(251,146,60,0.7)', stack: 'e' },
+          { label: names[2], data: data.map(p => +(p['hi'] || 0)), backgroundColor: 'rgba(251,191,36,0.7)', stack: 'e' },
+          { label: names[3], data: data.map(p => +(p['rin'] || 0)), backgroundColor: 'rgba(74,222,128,0.7)', stack: 'e' },
         ],
       },
       options: {

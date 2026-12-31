@@ -23,18 +23,13 @@
   <div class="table-scroll" *ngIf="sessions.length > 0" (scroll)="placeMenu()">
   <table class="session-table">
     <thead>
-      <!-- OA / CA / H / RERA are the parser's own event abbreviations and stay
-           untranslated for the same reason the Events page chips do: they match
-           OSCAR and the device. AHI, SpO2 and HR come from core.metric, which
-           localizes AHI to IAH in es/fr/pt and deliberately leaves it as AHI in
-           Hungarian (docs/i18n-medical-terms-hu.md). -->
       <tr>
         <th>{{ 'sessions.table.date' | translate }}</th>
         <th>{{ 'sessions.table.status' | translate }}</th>
         <th>{{ 'sessions.table.duration' | translate }}</th>
         <th>{{ 'sessions.table.indexCol' | translate }}</th>
         <th>{{ 'sessions.table.events' | translate }}</th>
-        <th>OA</th><th>CA</th><th>H</th><th>RERA</th>
+        <th>{{ display.type('Obstructive', 'OA') }}</th><th>{{ display.type('Central', 'CA') }}</th><th>{{ display.type('Hypopnea', 'H') }}</th><th>{{ display.type('RERA', 'RERA') }}</th>
         <th>{{ 'metric.spo2' | translate }}</th>
         <th>{{ 'metric.hr' | translate }}</th>
         <th>{{ 'sessions.table.actions' | translate }}</th>
