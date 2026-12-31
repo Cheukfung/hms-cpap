@@ -167,3 +167,19 @@ TEST(NightFacts, TheModeIsTheStrsWhenTheSessionHasNone) {
     EXPECT_EQ(*f.therapy_mode, "APAP");
     EXPECT_TRUE(has(night_facts::renderNight(f), "Therapy mode: APAP"));
 }
+
+TEST(NightFacts, PercentilesWithoutAveragesAndUnknownDailyIndex) {
+    NightFacts n;
+    n.leak_p95 = 12.4;
+    n.pressure_min = 7.5;
+    EXPECT_TRUE(has(night_facts::renderNight(n), "12.40 L/min"));
+    EXPECT_TRUE(has(night_facts::renderNight(n), "7.50 cmH2O"));
+    n.daily_only = "myair";
+    n.graded = false;
+    n.index_missing = true;
+    auto text = night_facts::renderDailyOnly(n);
+    EXPECT_TRUE(has(text,"AHI: not available"));
+    EXPECT_FALSE(has(text,"does not detect hypopneas"));
+    EXPECT_FALSE(has(text,"Apnea index"));
+    EXPECT_TRUE(has(text,"Usage: not recorded"));
+}

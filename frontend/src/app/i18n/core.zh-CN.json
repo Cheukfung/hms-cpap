@@ -1,0 +1,86 @@
+{
+  "common": {
+    "language": "语言",
+    "loading": "加载中…",
+    "save": "保存",
+    "cancel": "取消"
+  },
+  "metric": {
+    "ahi": "AHI",
+    "apneaIndex": "呼吸暂停指数",
+    "spo2": "SpO₂",
+    "hr": "心率"
+  },
+  "signal": {
+    "flow": "气流量",
+    "pressure": "压力",
+    "therapyPressure": "治疗压力",
+    "pressureDelivered": "输出压力",
+    "leak": "漏气率",
+    "respRate": "呼吸频率",
+    "tidalVolume": "潮气量",
+    "minuteVentilation": "分钟通气量",
+    "flowLimitation": "气流受限",
+    "snore": "鼾声",
+    "maskPressure": "面罩压力",
+    "snoreIndex": "鼾声指数",
+    "ieRatio": "吸呼时比（I:E）",
+    "eprPressure": "EPR 呼气减压后的压力",
+    "targetVentilation": "目标通气量",
+    "spo2": "SpO₂",
+    "heartRate": "心率",
+    "o2ringSpo2": "血氧饱和度（O2Ring）",
+    "o2ringHeartRate": "脉率（O2Ring）",
+    "o2ringMotion": "体动（O2Ring）"
+  },
+  "nav": {
+    "dashboard": "治疗概览",
+    "sessions": "治疗记录",
+    "events": "呼吸事件",
+    "reports": "报告",
+    "equipment": "耗材",
+    "devices": "设备",
+    "upload": "导入",
+    "logs": "日志",
+    "settings": "设置"
+  },
+  "shell": {
+    "configError": {
+      "title": "尚未导入治疗数据。",
+      "action": "打开设置"
+    },
+    "banner": {
+      "collapse": "收起",
+      "expand": "展开"
+    },
+    "dataDirFallback": {
+      "title": "无法写入数据目录。",
+      "body": "CpapDash 无法写入 {{wanted}}，本次运行的数据暂存于 {{in_use}}。请确保目标目录可写，然后在 Home Assistant 中重新启动 CpapDash。"
+    }
+  },
+  "report": {
+    "language": "报告语言",
+    "seconds": "单次请求超时（秒）",
+    "test": "测试模型",
+    "success": "模型已回复，保存设置后生效。",
+    "privacy": "测试只发送固定短句。生成报告会向此服务发送治疗指标。更换服务地址后请重新输入密钥。内置模型不受此语言设置影响。",
+    "llm": "已配置的大语言模型",
+    "builtin": "内置模型",
+    "template": "统计摘要（未使用 AI）",
+    "unknown": "历史报告（生成方式未细分）",
+    "safety": "仅供参考。治疗设置如需变更，请先咨询医生。",
+    "queued": "已提交本机生成任务",
+    "completed": "报告已保存",
+    "config": "请检查服务地址、模型名称、输出上限、超时和密钥",
+    "timeout": "模型请求超时",
+    "invalid": "返回内容为空或格式错误",
+    "network": "无法连接服务",
+    "lang": "模型未按要求使用中文",
+    "unsafe": "已拦截可能包含调参指令的内容",
+    "unverified": "报告数值未通过核验",
+    "truncated": "输出被截断，请提高输出上限",
+    "storage": "无法保存报告",
+    "unavailable": "请检查当晚数据和模型是否可用",
+    "view": "查看当晚报告"
+  }
+}

@@ -1,3 +1,4 @@
+#include "services/ReportClient.h"
 // TimeCompat brings fileStat/setFileMtime; <utime.h> does not exist on MSVC.
 #include <chrono>
 #include <thread>
@@ -155,18 +156,18 @@ bool partialCopyIsDamaged(const std::string& local_path, size_t size, int listed
 }
 
 // SDD-072 D3: the summary after the grounding check, logged as it goes.
-// [given] is the whole prompt: every figure the model was handed.
+// Only the facts can ground a number. Prompt examples are not measurements.
 std::string groundSummary(const std::string& summary, const std::string& given,
-                          hms::LLMClient& llm, const std::string& what) {
+                          const ReportClient& llm, const std::string& what) {
     const auto r = grounding::check(summary, given, [&](const std::string& p) {
         return llm.generate(p);
     });
     if (r.regenerated > 0 || r.unverified > 0) {
         std::cout << "LLM: " << what << " grounding: " << r.checked
                   << " sentence(s) with numbers, " << r.regenerated << " regenerated, "
-                  << r.unverified << " kept unverified" << std::endl;
+                  << r.unverified << " rejected as unverified" << std::endl;
     }
-    return r.text;
+    return r.unverified ? std::string{} : r.text;
 }
 
 // The night a session start belongs to, as a summary names it (YYYY-MM-DD).
@@ -498,24 +499,23 @@ void BurstCollectorService::refreshCardIdentity() {
                                                  hms_cpap::AppConfig::dataDir()));
 }
 
+void BurstCollectorService::configureReports(const AppConfig::Llm& settings) {
+    std::shared_ptr<const ReportClient> next;
+    if (settings.enabled) next = std::make_shared<ReportClient>(settings);
+    std::atomic_store(&llm_client_, std::move(next));
+}
+
 void BurstCollectorService::initLlm() {
-    std::string llm_enabled_str = ConfigManager::get("LLM_ENABLED", "false");
-    llm_enabled_ = (llm_enabled_str == "true" || llm_enabled_str == "1");
-    if (!llm_enabled_) return;
-
-    hms::LLMConfig llm_config;
-    llm_config.enabled          = true;
-    llm_config.provider         = hms::LLMClient::parseProvider(ConfigManager::get("LLM_PROVIDER", "ollama"));
-    llm_config.endpoint         = ConfigManager::get("LLM_ENDPOINT", "http://127.0.0.1:11434");
-    llm_config.model            = ConfigManager::get("LLM_MODEL", "llama3.1:8b-instruct-q4_K_M");
-    llm_config.api_key          = ConfigManager::get("LLM_API_KEY", "");
-    llm_config.max_tokens       = ConfigManager::getInt("LLM_MAX_TOKENS", 1024);
-    llm_config.keep_alive_seconds = ConfigManager::getInt("LLM_KEEP_ALIVE", 0);
-
-    llm_client_ = std::make_unique<hms::LLMClient>(llm_config);
-
-    std::cout << "LLM: Enabled (" << hms::LLMClient::providerName(llm_config.provider)
-              << " / " << llm_config.model << " at " << llm_config.endpoint << ")" << std::endl;
+    if (app_config_) return configureReports(app_config_->llm);
+    AppConfig::Llm settings;
+    const auto enabled = ConfigManager::get("LLM_ENABLED", "false");
+    settings.enabled = enabled == "true" || enabled == "1";
+    settings.provider = ConfigManager::get("LLM_PROVIDER", "ollama");
+    settings.endpoint = ConfigManager::get("LLM_ENDPOINT", "http://127.0.0.1:11434");
+    settings.model = ConfigManager::get("LLM_MODEL", "llama3.1:8b-instruct-q4_K_M");
+    settings.api_key = ConfigManager::get("LLM_API_KEY", "");
+    settings.max_tokens = ConfigManager::getInt("LLM_MAX_TOKENS", 1024);
+    configureReports(settings);
 }
 
 // #77: read at every summary from AppConfig::llmPromptPath, the file the
@@ -528,6 +528,7 @@ std::string BurstCollectorService::summaryPromptTemplate(const AppConfig* cfg, s
         std::string tmpl = hms::LLMClient::loadPromptFile(path);
         if (!tmpl.empty()) {
             if (source) *source = path;
+            if (tmpl.find("{metrics}") == std::string::npos) tmpl += "\n{metrics}";
             return tmpl;
         }
     }
@@ -550,8 +551,8 @@ std::string BurstCollectorService::summaryPromptTemplate(const AppConfig* cfg, s
             "**Events**\n"
             "* Breakdown of event types, using only the types the data reports\n"
             "* Any concerning patterns\n\n"
-            "**Recommendations**\n"
-            "* 1-2 actionable suggestions based on the data\n\n"
+            "**Questions for clinical review**\n"
+            "* Describe limitations and what to discuss with a clinician. No therapy changes.\n\n"
             "Use bullet points with * prefix. Keep it concise.\n\n"
             "Session data:\n{metrics}";
 }
@@ -1015,7 +1016,7 @@ Ds2NightImport::Result BurstCollectorService::importDs2Nights() {
         data_publisher_->publishSession(latest);
         if (auto metrics = db_service_->getNightlyMetrics(device_id_, *latest.session_start)) {
             data_publisher_->publishHistoricalState(*metrics);
-            if (r.imported > 0 && llm_enabled_ && llm_client_)
+            if (r.imported > 0 && reportClient())
                 generateAndPublishSummary(*metrics, nullptr, nightOf(*latest.session_start));
         }
         data_publisher_->publishSessionCompleted();
@@ -1661,7 +1662,7 @@ bool BurstCollectorService::forceCompleteSession(const std::string& sleep_day) {
         auto metrics = db_service_->getNightlyMetrics(device_id_, session_start.value());
         if (metrics) {
             data_publisher_->publishHistoricalState(metrics.value());
-            if (llm_enabled_ && llm_client_) {
+            if (reportClient()) {
                 generateAndPublishSummary(metrics.value(),
                                           strRecordForNight(session_start.value()),
                                           nightOf(session_start.value()));
@@ -1731,7 +1732,7 @@ bool BurstCollectorService::forceCompleteLastSession() {
         auto metrics = db_service_->getNightlyMetrics(device_id_, last_start.value());
         if (metrics) {
             data_publisher_->publishHistoricalState(metrics.value());
-            if (llm_enabled_ && llm_client_) {
+            if (reportClient()) {
                 const STRDailyRecord* str_rec = strRecordForNight(last_start.value());
                 generateAndPublishSummary(metrics.value(), str_rec, nightOf(last_start.value()));
             }
@@ -1742,14 +1743,19 @@ bool BurstCollectorService::forceCompleteLastSession() {
     return true;
 }
 
-bool BurstCollectorService::generateSummaryForDate(const std::string& sleep_day) {
-    if (!llm_enabled_ || !llm_client_) {
+bool BurstCollectorService::generateSummaryForDate(const std::string& sleep_day, std::string* error,
+                                                     bool* queued) {
+    if (error) *error = "unavailable";
+    if (queued) *queued = false;
+    if (!night_facts::isIsoDay(sleep_day)) return false;
+    if (!reportClient()) {
         // No LLM configured: the model on this computer writes it, when it is
         // on and in place. The button used to fail here on an install that
         // summarizes its nights by itself.
         if (summary_fallback_) {
             const std::string why_not = summary_fallback_(sleep_day);
             if (why_not.empty()) {
+                if (queued) *queued = true;
                 std::cout << "generateSummaryForDate: no LLM, the model on this computer was asked for "
                           << sleep_day << std::endl;
                 return true;
@@ -1760,12 +1766,15 @@ bool BurstCollectorService::generateSummaryForDate(const std::string& sleep_day)
         std::cerr << "generateSummaryForDate: LLM not enabled" << std::endl;
         return false;
     }
+    if (!db_service_) return false;
     auto session_start = db_service_->getSessionStartForSleepDay(device_id_, sleep_day, false);
     if (!session_start) {
         // Issue #74: no session, but maybe a daily record (myAir, or the STR).
         // D-082-6: Regenerate always writes a new text.
-        const auto r = summarizeDailyOnlyNight(sleep_day, /*force=*/true);
+        const auto r = summarizeDailyOnlyNight(sleep_day, /*force=*/true, error);
         if (r.written || r.skipped) return true;
+        if (error && r.why == "unverified") *error = "unverified";
+        if (error && r.why == "the summary could not be stored") *error = "storage";
         std::cerr << "generateSummaryForDate: no session found for " << sleep_day << " (" << r.why
                   << ")" << std::endl;
         return false;
@@ -1778,18 +1787,18 @@ bool BurstCollectorService::generateSummaryForDate(const std::string& sleep_day)
     // The requested night's STR row, or none: the newest row (back()) put the
     // latest night's official numbers into an older night's summary.
     const STRDailyRecord* str_rec = strRecordForNight(session_start.value());
-    generateAndPublishSummary(metrics.value(), str_rec, sleep_day);
-    return true;
+    return generateAndPublishSummary(metrics.value(), str_rec, sleep_day, error);
 }
 
-daily_only::Result BurstCollectorService::summarizeDailyOnlyNight(const std::string& sleep_day, bool force) {
+daily_only::Result BurstCollectorService::summarizeDailyOnlyNight(const std::string& sleep_day, bool force, std::string* error) {
+    const auto client = reportClient();
     daily_only::Result r;
-    if (!llm_enabled_ || !llm_client_ || !db_service_) {
+    if (!client || !db_service_) {
         r.why = "LLM not enabled";
         return r;
     }
     r = daily_only::summarize(*db_service_, device_id_, sleep_day, summaryPromptTemplate(app_config_),
-                              [this](const std::string& p) { return llm_client_->generate(p); }, force);
+                              [client, error](const std::string& p) { return client->generate(p, error); }, force);
     if (r.written && data_publisher_) data_publisher_->publishSessionSummary(r.text);
     return r;
 }
@@ -3201,7 +3210,7 @@ bool BurstCollectorService::publishNightOutcome(
               << metrics.value().usage_hours.value_or(0.0) << "h, AHI "
               << metrics.value().ahi << ")" << std::endl;
 
-    if (with_summary && llm_enabled_ && llm_client_) {
+    if (with_summary && reportClient()) {
         // The record for THIS night's therapy day, not the newest the STR
         // holds, which is another day's whenever the night is not the last.
         generateAndPublishSummary(metrics.value(), strRecordForNight(session_start),
@@ -3449,7 +3458,7 @@ bool BurstCollectorService::executeBurstCycle() {
             const std::string night = nightOf(*last_session_start);
             // generateSummaryForDate's own choice of writer.
             const std::string source =
-                llm_enabled_ && llm_client_ ? daily_only::kLlmSource : model::kLocalSummarySource;
+                reportClient() ? daily_only::kLlmSource : model::kLocalSummarySource;
             if (summary_refresh::oximetryLandedAfterSummary(*db_service_, device_id_, kOximetryDeviceId,
                                                             night, source)) {
                 std::cout << "O2Ring: " << night << "'s summary was written before the ring's recording "
@@ -3561,7 +3570,7 @@ bool BurstCollectorService::executeBurstCycle() {
                 auto metrics = db_service_->getNightlyMetrics(device_id_, *s.session_start);
                 if (metrics) {
                     data_publisher_->publishHistoricalState(*metrics);
-                    if (llm_enabled_ && llm_client_) {
+                    if (reportClient()) {
                         const STRDailyRecord* str_rec = strRecordForNight(*s.session_start);
                         generateAndPublishSummary(*metrics, str_rec, nightOf(*s.session_start));
                     }
@@ -3674,7 +3683,7 @@ bool BurstCollectorService::executeBurstCycle() {
                 auto metrics = db_service_->getNightlyMetrics(device_id_, ss.session_start);
                 if (metrics) {
                     data_publisher_->publishHistoricalState(*metrics);
-                    if (llm_enabled_ && llm_client_) {
+                    if (reportClient()) {
                         const STRDailyRecord* str_rec = strRecordForNight(ss.session_start);
                         generateAndPublishSummary(*metrics, str_rec, nightOf(ss.session_start));
                     }
@@ -5855,7 +5864,7 @@ void BurstCollectorService::storeCardSessions(std::vector<CardSession> sessions,
         if (auto metrics = db_service_->getNightlyMetrics(device_id_, *night->session_start)) {
             data_publisher_->publishHistoricalState(*metrics);
             // A grown night is the same night again: no second summary.
-            if (card_pending_is_new_ && llm_enabled_ && llm_client_)
+            if (card_pending_is_new_ && reportClient())
                 generateAndPublishSummary(*metrics, nullptr, nightOf(*night->session_start));
         }
         data_publisher_->publishSessionCompleted();
@@ -5932,7 +5941,7 @@ const STRDailyRecord* BurstCollectorService::strRecordOf(const std::string& day)
 }
 
 void BurstCollectorService::runRangeSummariesIfDue() {
-    if (!llm_enabled_ || !llm_client_) return;
+    if (!reportClient()) return;
     // WEEKLY_SUMMARY_DAY: 0=Sun..6=Sat (default 0=Sunday)
     // MONTHLY_SUMMARY_DAY: day of month (default 1)
     auto now_t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
@@ -6451,12 +6460,15 @@ void BurstCollectorService::generateRangeSummary(SummaryPeriod period, int days_
             + metrics_str;
     }
 
-    auto summary = llm_client_->generate(prompt);
+    const auto client = reportClient();
+    if (!client) return;
+    auto summary = client->generate(prompt);
     if (!summary) {
         std::cerr << "LLM: " << period_str << " summary generation failed" << std::endl;
         return;
     }
-    summary = groundSummary(*summary, prompt, *llm_client_, period_str);   // SDD-072 D3
+    summary = groundSummary(*summary, metrics_str, *client, period_str);
+    if (summary->empty()) return;   // SDD-072 D3
 
     std::cout << "LLM: " << period_str << " summary generated ("
               << summary->size() << " chars)" << std::endl;
@@ -6468,7 +6480,7 @@ void BurstCollectorService::generateRangeSummary(SummaryPeriod period, int days_
     // Save to DB for future UI
     if (db_service_ && (!nights.empty() || !str_only.empty())) {
         double total_ahi = 0, total_hours = 0;
-        int compliant = 0;
+        int compliant = 0, graded = 0, recorded = 0;
         std::string first, last;
         const auto span = [&](const std::string& day) {
             if (day.empty()) return;
@@ -6476,7 +6488,8 @@ void BurstCollectorService::generateRangeSummary(SummaryPeriod period, int days_
             if (last.empty() || day > last) last = day;
         };
         for (const auto& n : nights) {
-            total_ahi += n.ahi;
+            if (n.index_kind == SessionMetrics::IndexKind::AHI) { total_ahi += n.ahi; ++graded; }
+            if (n.usage_hours) ++recorded;
             total_hours += n.usage_hours.value_or(0.0);
             if (n.usage_hours.value_or(0.0) >= 4.0) compliant++;
             span(n.sleep_day);
@@ -6484,7 +6497,8 @@ void BurstCollectorService::generateRangeSummary(SummaryPeriod period, int days_
         // SDD-106 D4, Q2: a night the machine's STR holds counts as a session
         // night does, its index the machine's own.
         for (const auto& n : str_only) {
-            total_ahi += n.index;
+            if (n.graded) { total_ahi += n.index; ++graded; }
+            if (n.usage_hours) ++recorded;
             total_hours += n.usage_hours.value_or(0.0);
             if (n.usage_hours.value_or(0.0) >= 4.0) compliant++;
             span(n.sleep_day);
@@ -6495,9 +6509,9 @@ void BurstCollectorService::generateRangeSummary(SummaryPeriod period, int days_
             first,
             last,
             count,
-            total_ahi / count,
-            total_hours / count,
-            100.0 * compliant / count,
+            graded ? total_ahi / graded : 0.0,
+            recorded ? total_hours / recorded : 0.0,
+            recorded ? 100.0 * compliant / recorded : 0.0,
             summary.value());
         liveChanged("night", {{"device_id", device_id_}});   // SDD-092: a range summary
     }
@@ -6539,9 +6553,9 @@ std::string BurstCollectorService::resolveSleepDay(
     return oss.str();
 }
 
-void BurstCollectorService::generateAndPublishSummary(const SessionMetrics& metrics,
+bool BurstCollectorService::generateAndPublishSummary(const SessionMetrics& metrics,
                                                        const STRDailyRecord* str_record,
-                                                       const std::string& requested_sleep_day) {
+                                                       const std::string& requested_sleep_day, std::string* error) {
     std::cout << "LLM: Generating session summary..." << std::endl;
 
     // The night this summary is FOR (see the saveSummary comment below); the
@@ -6556,18 +6570,20 @@ void BurstCollectorService::generateAndPublishSummary(const SessionMetrics& metr
     std::string prompt = hms::LLMClient::substituteTemplate(
         prompt_template, {{"metrics", metrics_str}});
 
-    auto summary = llm_client_->generate(prompt);
+    const auto client = reportClient();
+    if (!client || !db_service_) return false;
+    auto summary = client->generate(prompt, error);
     if (!summary) {
         std::cerr << "LLM: Summary generation failed (non-fatal)" << std::endl;
-        return;
+        return false;
     }
-    summary = groundSummary(*summary, prompt, *llm_client_, "daily");   // SDD-072 D3
+    summary = groundSummary(*summary, metrics_str, *client, "daily");
+    if (summary->empty()) {
+        if (error) *error = "unverified";
+        return false;
+    }   // SDD-072 D3
 
     std::cout << "LLM: Summary generated (" << summary->size() << " chars)" << std::endl;
-
-    if (data_publisher_) {
-        data_publisher_->publishSessionSummary(summary.value());
-    }
 
     // Save to DB for future UI
     if (db_service_) {
@@ -6581,9 +6597,13 @@ void BurstCollectorService::generateAndPublishSummary(const SessionMetrics& metr
         // under its own date. Issue 24. (sleep_day is resolved above.)
         double hours = metrics.usage_hours.value_or(0.0);
         double compliance = (hours >= 4.0) ? 100.0 : 0.0;
-        db_service_->saveSummary(
+        if (!db_service_->saveSummary(
             device_id_, "daily", sleep_day, sleep_day,
-            1, metrics.ahi, hours, compliance, summary.value());
+            1, metrics.ahi, hours, compliance, summary.value())) {
+            if (error) *error = "storage";
+            return false;
+        }
+        if (data_publisher_) data_publisher_->publishSessionSummary(*summary);
         liveChanged("night", {{"device_id", device_id_}, {"date", sleep_day}});   // SDD-092
         // SDD-082 D-082-7: the full night replaces what its daily record gave.
         if (const int n = daily_only::dropSummaryOnly(*db_service_, device_id_, sleep_day); n > 0)
@@ -6599,6 +6619,7 @@ void BurstCollectorService::generateAndPublishSummary(const SessionMetrics& metr
             data_publisher_->publishOximetrySummary(date_compact);
         }
     }
+    return true;
 }
 
 std::string BurstCollectorService::buildMetricsString(const SessionMetrics& metrics,
@@ -6619,7 +6640,7 @@ std::string BurstCollectorService::buildMetricsString(const SessionMetrics& metr
     }
     NightFacts facts = NightFacts::from(metrics, str_record, oxi);
     if (facts.sleep_day.empty()) facts.sleep_day = day;
-    return night_facts::renderNight(facts);
+    return "Night: " + day + "\n" + night_facts::renderNight(facts);
 }
 
 std::string BurstCollectorService::loadPromptFile(const std::string& filepath) {
@@ -6651,11 +6672,6 @@ void BurstCollectorService::snapshotConfig(ConfigSnapshot& snap) {
     snap.mqtt_user = app_config_->mqtt.username;
     snap.mqtt_password = app_config_->mqtt.password;
     snap.mqtt_client_id = app_config_->mqtt.client_id;
-    snap.llm_enabled = app_config_->llm.enabled;
-    snap.llm_provider = app_config_->llm.provider;
-    snap.llm_endpoint = app_config_->llm.endpoint;
-    snap.llm_model = app_config_->llm.model;
-    snap.llm_api_key = app_config_->llm.api_key;
     snap.device_id = app_config_->device_id;
     snap.device_name = app_config_->device_name;
     snap.burst_interval = app_config_->burst_interval;
@@ -6934,25 +6950,7 @@ void BurstCollectorService::reloadConfig() {
     // may be a different card. An unchanged identity is a no-op.
     refreshCardIdentity();
 
-    // LLM
-    if (nc.llm_enabled != last_config_.llm_enabled || nc.llm_provider != last_config_.llm_provider ||
-        nc.llm_endpoint != last_config_.llm_endpoint || nc.llm_model != last_config_.llm_model ||
-        nc.llm_api_key != last_config_.llm_api_key) {
-        llm_enabled_ = nc.llm_enabled;
-        if (llm_enabled_) {
-            hms::LLMConfig lc;
-            lc.enabled = true;
-            lc.provider = hms::LLMClient::parseProvider(nc.llm_provider);
-            lc.endpoint = nc.llm_endpoint;
-            lc.model = nc.llm_model;
-            lc.api_key = nc.llm_api_key;
-            llm_client_ = std::make_unique<hms::LLMClient>(lc);
-            std::cout << "Config reload: LLM -> " << nc.llm_provider << "/" << nc.llm_model << std::endl;
-        } else {
-            llm_client_.reset();
-            std::cout << "Config reload: LLM -> disabled" << std::endl;
-        }
-    }
+    // Settings publishes the report client immediately, including token and timeout changes.
 
     // O2 Ring
     if (nc.o2ring_source != last_config_.o2ring_source ||
@@ -7035,7 +7033,7 @@ void BurstCollectorService::setupMqttSubscriptions() {
     if (!mqtt_client_ || !mqtt_client_->isConnected()) return;
 
     // LLM summary commands
-    if (llm_enabled_) {
+    if (reportClient()) {
         std::string cmd_topic = "cpap/" + device_id_ + "/command/regenerate_summary";
         mqtt_client_->subscribe(cmd_topic,
             [this](const std::string&, const std::string&) {

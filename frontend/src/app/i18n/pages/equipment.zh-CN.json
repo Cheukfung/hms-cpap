@@ -1,0 +1,83 @@
+{
+  "equipment": {
+    "title": "设备与耗材",
+    "loading": "正在加载设备与耗材…",
+    "profile": {
+      "new": "新建方案",
+      "namePlaceholder": "方案名称",
+      "create": "创建",
+      "rename": "重命名方案",
+      "delete": "删除方案"
+    },
+    "group": {
+      "machine": "呼吸机",
+      "accessories": "配件",
+      "cleaning": "清洁"
+    },
+    "empty": {
+      "machine": "此方案尚未添加呼吸机。",
+      "accessories": "此方案尚未添加配件。",
+      "cleaning": "尚未设置清洁计划。"
+    },
+    "cleaning": {
+      "addSuggested": "添加推荐清洁任务",
+      "adding": "添加中…",
+      "suggestHint": "根据当前设备及配件推荐清洁任务，默认均关闭。",
+      "switchOn": "开启",
+      "switchOff": "关闭",
+      "markDone": "标记完成",
+      "remove": "删除",
+      "every": "清洁周期（天）",
+      "at": "提醒时间",
+      "starting": "开始日期",
+      "lastDone": "上次完成：{{date}}"
+    },
+    "state": {
+      "off": "关闭",
+      "dueNow": "待清洁",
+      "dueLaterToday": "今天稍后到期",
+      "overdueOne": "逾期1天",
+      "overdueMany": "逾期 {{days}} 天",
+      "dueInOne": "1 天内到期",
+      "dueInMany": "{{days}} 天后到期",
+      "untracked": "不提醒",
+      "supplyOverdueOne": "逾期1天",
+      "supplyOverdueMany": "逾期 {{days}} 天",
+      "supplyLeftOne": "还剩 1 天",
+      "supplyLeftMany": "还剩 {{days}} 天"
+    },
+    "add": {
+      "placeholder": "选择设备或耗材…",
+      "button": "添加"
+    },
+    "item": {
+      "unnamed": "未命名",
+      "edit": "编辑",
+      "remove": "删除",
+      "brand": "品牌",
+      "model": "型号",
+      "inUseSince": "启用日期",
+      "replaceEvery": "更换周期（天）",
+      "defaultDays": "默认：{{days}} 天",
+      "notTracked": "不提醒",
+      "inUseSinceLabel": "启用于 {{date}}",
+      "replaceBy": "建议于 {{date}} 前更换"
+    },
+    "confirm": {
+      "removeItem": "确定删除此 {{type}}？",
+      "removeProfile": "确定删除方案“{{name}}”及其中的全部内容？"
+    },
+    "errors": {
+      "removeFailed": "删除失败。",
+      "loadFailed": "设备加载失败。",
+      "suggestFailed": "无法添加建议的任务。",
+      "markDoneFailed": "无法将其标记为已完成。",
+      "removeTaskFailed": "删除清洁任务失败。",
+      "saveFailed": "保存修改失败。",
+      "createProfileFailed": "创建方案失败。",
+      "renameProfileFailed": "重命名方案失败。",
+      "removeProfileFailed": "删除方案失败。",
+      "replaceEveryNotNumber": "更换周期必须为天数。"
+    }
+  }
+}

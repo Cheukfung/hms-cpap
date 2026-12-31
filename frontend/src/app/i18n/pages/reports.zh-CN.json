@@ -1,0 +1,50 @@
+{
+  "reports": {
+    "form": {
+      "summary": "治疗摘要",
+      "clinician": "临床报告",
+      "compliance": "依从性报告"
+    },
+    "compliance": {
+      "nights": "治疗天数",
+      "hours": "小时",
+      "share": "治疗天数占比",
+      "ruleSentence": "至少 {{share}}% 的统计日期使用满 {{hours}} 小时。"
+    },
+    "pdf": {
+      "clinicianDesc": "供医生参考的详细 PDF：包含按统计时段和月份汇总的治疗数据、呼吸机设置变化、CMS 依从性评估，以及最近一晚和指标最差一晚的详细数据。",
+      "clinicianBadge": "临床报告",
+      "complianceDesc": "评估指定日期范围内是否符合设定的依从性要求。范围内每天均纳入统计，未使用的日期计为未达标。报告附每日记录和统计数据。",
+      "complianceBadge": "依从性",
+      "ruleShort": "至少 {{p}}% 的日期使用 ≥ {{h}} 小时"
+    },
+    "messages": {
+      "generateFailed": "生成报告失败",
+      "ruleOutOfRange": "小时数须在 0.5 至 24 之间，占比须在 1% 至 100% 之间。"
+    },
+    "title": "PDF 报告",
+    "generate": {
+      "heading": "生成英文 PDF 报告",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "button": "生成 PDF",
+      "generating": "生成中…"
+    },
+    "table": {
+      "heading": "已生成报告",
+      "empty": "暂无报告。",
+      "period": "日期范围",
+      "nights": "记录天数",
+      "created": "生成时间",
+      "status": "状态",
+      "actions": "操作",
+      "download": "下载"
+    },
+    "status": {
+      "pending": "等待生成",
+      "generating": "生成中…",
+      "ready": "已完成",
+      "error": "失败"
+    }
+  }
+}

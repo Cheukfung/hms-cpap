@@ -5,6 +5,7 @@
 
 #include "database/SQLiteDatabase.h"
 #include "services/WatchStore.h"
+#include "services/WatchView.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -212,4 +213,39 @@ TEST_F(AppleHealthIntakeTest, AShortcutsUploadNamesItsClient) {
     ASSERT_EQ(a.status, 200);
     EXPECT_EQ(a.body["client"].asString(), "hms-cpap-shortcut/1");
     EXPECT_EQ(a.body["nights"].asInt(), 1);
+}
+
+TEST_F(AppleHealthIntakeTest, MorningReadingsReappearWhenChineseShortcutStagesArrive) {
+    const watch_night::WallOffset east8 = [](long long) { return 8 * 3600LL; };
+    const auto send = [&](json metrics) {
+        const json upload = {{"client","hms-cpap-shortcut/3"},{"data",{{"metrics",metrics}}}};
+        return takeUpload(*db_, kToken, std::string("Bearer ") + kToken, upload.dump(), east8);
+    };
+    json points = json::array();
+    for (const auto& pair : std::vector<std::pair<std::string,std::string>>{
+             {"blood_oxygen_saturation","0.97"},{"heart_rate","58 次/分"},{"respiratory_rate","14.5 次/分"}})
+        points.push_back({{"name",pair.first},{"source","Apple Watch"},{"values",pair.second},
+                          {"dates","2099-03-11T06:15:00+08:00"}});
+    const auto first = send(points);
+    ASSERT_EQ(first.status, 200);
+    EXPECT_EQ(first.body["last_reading_utc"].asInt64(), *parseHealthTime("2099-03-11T06:15:00+08:00"));
+    EXPECT_TRUE(watch_view::latestView(*db_,east8).isNull());
+    points.push_back({{"name","sleep_analysis"},{"source","Apple Watch"},
+                      {"values","核心睡眠\n快速動眼期\n不认识"},
+                      {"starts","2099-03-10T23:30:00+08:00\n2099-03-11T04:00:00+08:00\n2099-03-11T07:00:00+08:00"},
+                      {"ends","2099-03-11T04:00:00+08:00\n2099-03-11T06:30:00+08:00\n2099-03-11T07:30:00+08:00"}});
+    const auto second = send(points);
+    ASSERT_EQ(second.status,200);
+    EXPECT_EQ(second.body["sleep"]["new"].asInt(),2);
+    EXPECT_EQ(second.body["sleep"]["skipped"].asInt(),1);
+    EXPECT_EQ(second.body["sleep"]["last_end_utc"].asInt64(), *parseHealthTime("2099-03-11T06:30:00+08:00"));
+    EXPECT_EQ(second.body["nights"].asInt(),1);
+    const auto view = watch_view::latestView(*db_,east8);
+    EXPECT_EQ(view["sleep_day"].asString(),"2099-03-10");
+    EXPECT_EQ(view["readings"]["last"].asString(),"2099-03-11 06:15:00");
+    EXPECT_DOUBLE_EQ(view["readings"]["spo2_avg"].asDouble(),97);
+    EXPECT_DOUBLE_EQ(view["readings"]["hr_avg"].asDouble(),58);
+    EXPECT_DOUBLE_EQ(view["readings"]["resp_avg"].asDouble(),14.5);
+    EXPECT_EQ(send(points).body["sleep"]["held"].asInt(),2);
+    EXPECT_EQ(watch_store::counts(*db_).readings,3);
 }

@@ -1031,7 +1031,8 @@ export class SetupComponent {
     if (this.llmEnabled) {
       payload['llm'] = {
         enabled: true, provider: 'ollama',
-        endpoint: this.llmEndpoint, model: this.llmModel
+        endpoint: this.llmEndpoint, model: this.llmModel,
+        report_language: this.t.getCurrentLang() === 'zh-CN' ? 'zh-CN' : 'en'
       };
     }
     if (this.mlEnabled) {

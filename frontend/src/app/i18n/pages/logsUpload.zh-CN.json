@@ -1,0 +1,45 @@
+{
+  "logs": {
+    "title": "日志",
+    "lineCount": "{{n}} 行",
+    "disabled": "日志记录已关闭",
+    "lineSelectTitle": "显示行数",
+    "lastN": "最近 {{n}} 行",
+    "refresh": "刷新",
+    "refreshTitle": "重新加载",
+    "autoTitle": "每 5 秒刷新",
+    "autoOn": "自动刷新：开启",
+    "autoOff": "自动刷新：关闭",
+    "download": "下载",
+    "downloadTitle": "保存为文件",
+    "copy": "复制到剪贴板",
+    "copied": "已复制",
+    "enableHint": "在设置中启用日志记录并重新启动，日志文件将出现在",
+    "truncated": "显示 {{shown}} 行。滚动至顶部加载更早的日志。",
+    "empty": "暂无日志记录。",
+    "reading": "正在读取日志…"
+  },
+  "upload": {
+    "title": "导入数据",
+    "zip": {
+      "heading": "CPAP 数据（.zip 或 .cpapcard）",
+      "hint": "上传 SD 卡压缩包。支持 ResMed（DATALOG 文件夹）、Sefam S.Box、Löwenstein Prisma、BMC / React Health Luna、Resvent iBreeze 及未加密的 Philips DreamStation（P-SERIES 文件夹）。DreamStation 2 的 SD 卡已加密，请通过蓝牙读取。系统根据卡内文件自动识别型号并导入尚未保存的夜间治疗记录。CpapDash Desktop 导出的 .cpapcard 文件还可帮助连接的 Sleep Bridge 识别 SD 卡结构。",
+      "idle": "拖入 .zip 或 .cpapcard 文件，或点击选择",
+      "uploading": "上传中…",
+      "imported": "已导入 {{count}} 晚治疗记录",
+      "layoutKept": "已保存 SD 卡结构：{{count}} 个 Sleep Bridge 将使用它。",
+      "layoutKeptNoBridge": "已保存 SD 卡结构。下次连接的 Sleep Bridge 将使用它。",
+      "layoutOff": "已保存供 Sleep Bridge 使用的 SD 卡结构，当前设置中未启用 Sleep Bridge。",
+      "layoutRefused": "未保存 SD 卡结构：{{error}}。夜间治疗数据仍可导入。",
+      "layoutNotTaken": "{{sender}} 未使用该结构：{{reason}}"
+    },
+    "oxi": {
+      "heading": "O2Ring 血氧监测数据（.csv 或 .vld）",
+      "hintPre": "上传 Wellue / Viatom “O2 Ring” 导出的 CSV 文件（Viatom 应用内选择“分享",
+      "hintPost": "CSV”）。血氧饱和度和脉率将作为血氧监测记录导入；也支持血氧环原始 .vld 文件。",
+      "idle": "拖入 .csv 或 .vld 文件，或点击选择",
+      "importing": "正在导入…",
+      "result": "{{samples}} 个采样点，平均 SpO₂ {{avg}}%"
+    }
+  }
+}

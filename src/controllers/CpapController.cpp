@@ -7,6 +7,7 @@
 #include "health/Health.h"
 #include "health/HealthFeed.h"
 #include "utils/AppConfig.h"
+#include "services/ReportClient.h"
 #include "utils/MachineClocks.h"
 #include "utils/MachineIdentity.h"
 #include "services/SleepHqExportService.h"
@@ -307,7 +308,7 @@ void CpapController::summaries(const drogon::HttpRequestPtr& req,
     int limit = 10;
     if (auto p = req->getOptionalParameter<int>("limit")) limit = *p;
     try {
-        cb(jsonResp(qs_->getSummaries(period, limit)));
+        cb(jsonResp(qs_->getSummaries(period, limit, req->getParameter("date"))));
     } catch (const std::exception& e) {
         cb(jsonError(e.what(), drogon::k500InternalServerError));
     }
@@ -474,6 +475,14 @@ void CpapController::updateConfig(const drogon::HttpRequestPtr& req,
     }
     auto& j = *body;
 
+    const auto oldLlm = config_->llm;
+    auto llm = ReportClient::merge(oldLlm, j.isMember("llm")
+        ? nlohmann::json::parse(j["llm"].toStyledString(), nullptr, false) : nlohmann::json::object());
+    if (j.isMember("llm") && !llm) {
+        cb(jsonError("Invalid model settings or key must be re-entered", drogon::k400BadRequest));
+        return;
+    }
+
     // SDD-090: while the CpapDash Home Assistant integration owns a machine,
     // MQTT is its connection and Settings shows it locked. A change to it is
     // refused (before anything else is applied, so nothing half-saves). The
@@ -623,17 +632,7 @@ void CpapController::updateConfig(const drogon::HttpRequestPtr& req,
             config_->mqtt.password = m["password"].asString();
     }
 
-    if (j.isMember("llm")) {
-        auto& l = j["llm"];
-        if (l.isMember("enabled")) config_->llm.enabled = l["enabled"].asBool();
-        if (l.isMember("provider")) config_->llm.provider = l["provider"].asString();
-        if (l.isMember("endpoint")) config_->llm.endpoint = l["endpoint"].asString();
-        if (l.isMember("model")) config_->llm.model = l["model"].asString();
-        if (l.isMember("max_tokens")) config_->llm.max_tokens = std::max(1, l["max_tokens"].asInt());
-        if (l.isMember("prompt_file")) config_->llm.prompt_file = l["prompt_file"].asString();
-        if (l.isMember("api_key") && l["api_key"].asString() != "********")
-            config_->llm.api_key = l["api_key"].asString();
-    }
+    if (j.isMember("llm")) config_->llm = *llm;
 
     if (j.isMember("ml_training")) {
         auto& ml = j["ml_training"];
@@ -771,8 +770,13 @@ void CpapController::updateConfig(const drogon::HttpRequestPtr& req,
         if (sh.isMember("quiet_minutes")) config_->sleephq.quiet_minutes = std::max(1, sh["quiet_minutes"].asInt());
     }
 
-    // Save to disk
-    config_->save(config_path_);
+    // Save to disk before switching the report writer.
+    if (!config_->save(config_path_)) {
+        config_->llm = oldLlm;
+        cb(jsonError("Cannot save configuration", drogon::k500InternalServerError));
+        return;
+    }
+    if (burst_service_) burst_service_->configureReports(config_->llm);
 
     // Signal hot-reload to BurstCollectorService
     if (burst_service_) burst_service_->markConfigDirty();
@@ -1003,11 +1007,13 @@ void CpapController::setupApply(const drogon::HttpRequestPtr& req,
         if (m.isMember("password")) config_->mqtt.password = m["password"].asString();
     }
     if (j.isMember("llm")) {
-        auto& l = j["llm"];
-        if (l.isMember("enabled"))  config_->llm.enabled  = l["enabled"].asBool();
-        if (l.isMember("provider")) config_->llm.provider = l["provider"].asString();
-        if (l.isMember("endpoint")) config_->llm.endpoint = l["endpoint"].asString();
-        if (l.isMember("model"))    config_->llm.model    = l["model"].asString();
+        const auto settings = ReportClient::merge(config_->llm,
+            nlohmann::json::parse(j["llm"].toStyledString(), nullptr, false));
+        if (!settings) {
+            cb(jsonError("Invalid model configuration", drogon::k400BadRequest));
+            return;
+        }
+        config_->llm = *settings;
     }
     if (j.isMember("ml_training") && j["ml_training"].isMember("enabled"))
         config_->ml_training.enabled = j["ml_training"]["enabled"].asBool();
@@ -1027,7 +1033,11 @@ void CpapController::setupApply(const drogon::HttpRequestPtr& req,
     applyCardServeSetting(j, *config_);
 
     config_->setup_complete = true;
-    config_->save(config_path_);
+    if (!config_->save(config_path_)) {
+        config_->setup_complete = false;
+        cb(jsonError("Cannot save configuration", drogon::k500InternalServerError));
+        return;
+    }
 
     Json::Value result;
     result["accepted"] = true;
@@ -1911,6 +1921,21 @@ void CpapController::mlStatus(const drogon::HttpRequestPtr&,
     }
 }
 
+void CpapController::testLlm(const drogon::HttpRequestPtr& req,
+                             std::function<void(const drogon::HttpResponsePtr&)>&& cb) {
+    auto draft = nlohmann::json::parse(req->body(), nullptr, false);
+    auto settings = config_ ? ReportClient::merge(config_->llm, draft) : std::nullopt;
+    if (!settings || !settings->enabled) {
+        cb(jsonError("config", drogon::k400BadRequest));
+        return;
+    }
+    std::string error;
+    Json::Value result;
+    result["ok"] = ReportClient(*settings).generate("", &error, true).has_value();
+    result["error"] = error;
+    cb(jsonResp(result));
+}
+
 void CpapController::getLlmPrompt(const drogon::HttpRequestPtr&,
                                    std::function<void(const drogon::HttpResponsePtr&)>&& cb) {
     // #77: the same file the summary generator reads.
@@ -2286,9 +2311,12 @@ void CpapController::sessionGenerateSummary(const drogon::HttpRequestPtr&,
         cb(jsonError("Service not available", drogon::k503ServiceUnavailable));
         return;
     }
-    bool ok = burst_service_->generateSummaryForDate(date);
+    bool queued = false;
+    std::string error;
+    bool ok = burst_service_->generateSummaryForDate(date, &error, &queued);
     Json::Value result;
-    result["status"] = ok ? "started" : "failed";
+    result["status"] = ok ? (queued ? "started" : "completed") : "failed";
+    if (!ok) result["error"] = error;
     result["date"] = date;
     cb(jsonResp(result));
 }

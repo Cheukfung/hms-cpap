@@ -81,6 +81,7 @@ struct NightFacts {
     /// SDD-024: false for a machine that detects no hypopneas. Its index is not
     /// an AHI and its events have no per-type breakdown.
     bool graded = true;
+    bool index_missing = false;
     double index = 0;
 
     // The events behind the index, by type (graded nights only).

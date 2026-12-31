@@ -254,6 +254,8 @@ struct AppConfig {
         std::string model;
         std::string api_key;
         int max_tokens = 1024;
+        std::string report_language = "en";
+        int timeout_seconds = 60;
         std::string prompt_file;
     } llm;
 
@@ -928,6 +930,8 @@ struct AppConfig {
                 if (l.contains("model"))       config.llm.model = l["model"];
                 if (l.contains("api_key"))     config.llm.api_key = l["api_key"];
                 if (l.contains("max_tokens"))  config.llm.max_tokens = l["max_tokens"];
+                if (l.contains("report_language")) config.llm.report_language = l["report_language"];
+                if (l.contains("timeout_seconds")) config.llm.timeout_seconds = l["timeout_seconds"];
                 if (l.contains("prompt_file")) config.llm.prompt_file = l["prompt_file"];
             }
 
@@ -1169,6 +1173,8 @@ struct AppConfig {
             j["llm"]["model"] = llm.model;
             j["llm"]["api_key"] = llm.api_key;
             j["llm"]["max_tokens"] = llm.max_tokens;
+            j["llm"]["report_language"] = llm.report_language;
+            j["llm"]["timeout_seconds"] = llm.timeout_seconds;
             j["llm"]["prompt_file"] = llm.prompt_file;
 
             j["agent"]["enabled"] = agent.enabled;
@@ -1279,6 +1285,7 @@ struct AppConfig {
             std::ofstream f(path);
             f << j.dump(2);
             f.close();
+            if (!f) return false;
 
             // This file holds every secret the service has: database password,
             // SleepHQ client secret, the cloud token, and now a myAir refresh
@@ -1354,6 +1361,8 @@ struct AppConfig {
         j["llm"]["model"] = llm.model;
         j["llm"]["api_key"] = llm.api_key.empty() ? "" : "********";
         j["llm"]["max_tokens"] = llm.max_tokens;
+        j["llm"]["report_language"] = llm.report_language;
+        j["llm"]["timeout_seconds"] = llm.timeout_seconds;
         j["llm"]["prompt_file"] = llm.prompt_file;
 
         j["agent"]["enabled"] = agent.enabled;

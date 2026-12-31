@@ -128,13 +128,13 @@ NightFacts NightFacts::from(const SessionMetrics& m, const STRDailyRecord* str,
         s.mask_press_95 = str->mask_press_95;
         if (str->asv_epap) {
             s.asv_epap = str->asv_epap;
-            s.asv_min_ps = str->asv_min_ps.value_or(0);
-            s.asv_max_ps = str->asv_max_ps.value_or(0);
+            s.asv_min_ps = str->asv_min_ps;
+            s.asv_max_ps = str->asv_max_ps;
         }
         if (str->tgt_ipap_50) {
             s.tgt_ipap_50 = str->tgt_ipap_50;
-            s.tgt_epap_50 = str->tgt_epap_50.value_or(0);
-            s.tgt_vent_50 = str->tgt_vent_50.value_or(0);
+            s.tgt_epap_50 = str->tgt_epap_50;
+            s.tgt_vent_50 = str->tgt_vent_50;
         }
         f.str = s;
     }
@@ -146,7 +146,9 @@ namespace night_facts {
 
 std::vector<std::string> rules(const std::vector<NightFacts>& nights) {
     bool any_graded = false, any_ungraded = false;
-    for (const auto& n : nights) (n.graded ? any_graded : any_ungraded) = true;
+    for (const auto& n : nights)
+        if (!n.index_missing && n.daily_only != "prisma_ble")
+            (n.graded ? any_graded : any_ungraded) = true;
     std::vector<std::string> out;
     if (any_graded) out.emplace_back(kEventLabelRule);
     if (any_ungraded) out.emplace_back(kUngradedRule);
@@ -187,6 +189,8 @@ std::string renderNight(const NightFacts& n) {
         oss << "Other recorded events (not counted in the AHI): " << n.outsideIndex()
             << " (RERA=" << n.reras << ", other event types=" << n.other << ")\n";
         oss << "Total events recorded: " << n.total << "\n";
+    } else if (n.index_missing) {
+        oss << "AHI: not available in this daily record. Do not estimate or grade it.\n";
     } else {
         oss << "AHI: not available for this machine -- it does not detect "
                "hypopneas, so no apnea-hypopnea index can be formed. Do not "
@@ -212,7 +216,7 @@ std::string renderNight(const NightFacts& n) {
         oss << "Therapy pressure (delivered by the machine): avg=" << *n.therapy_pressure
             << " cmH2O\n";
 
-    if (n.pressure_avg || n.pressure_p95) {
+    if (n.pressure_avg || n.pressure_p95 || n.pressure_min || n.pressure_max) {
         oss << "Pressure:";
         if (n.pressure_avg) oss << " avg=" << *n.pressure_avg << " cmH2O";
         if (n.pressure_min) oss << ", min=" << *n.pressure_min << " cmH2O";
@@ -221,7 +225,7 @@ std::string renderNight(const NightFacts& n) {
         oss << "\n";
     }
 
-    if (n.leak_avg || n.leak_max) {
+    if (n.leak_avg || n.leak_max || n.leak_p95 || n.leak_p50) {
         oss << "Leak:";
         if (n.leak_avg) oss << " avg=" << *n.leak_avg << " L/min";
         if (n.leak_max) oss << ", max=" << *n.leak_max << " L/min";
@@ -249,16 +253,16 @@ std::string renderNight(const NightFacts& n) {
         oss << (o.spot_readings
                     ? "\nApple Watch spot readings (not an overnight oximeter recording):\n"
                     : "\nO2 Ring Oximetry (overnight):\n");
-        oss << "  Avg SpO2: " << o.avg_spo2 << "%\n";
-        oss << "  Min SpO2: " << o.min_spo2 << "%\n";
-        if (!o.spot_readings) {
-            oss << "  SpO2 baseline (P95): " << o.spo2_baseline << "%\n";
+        if (o.avg_spo2 > 0) oss << "  Avg SpO2: " << o.avg_spo2 << "%\n";
+        if (o.min_spo2 > 0) oss << "  Min SpO2: " << o.min_spo2 << "%\n";
+        if (!o.spot_readings && o.avg_spo2 > 0) {
+            if (o.spo2_baseline > 0) oss << "  SpO2 baseline (P95): " << o.spo2_baseline << "%\n";
             oss << "  ODI (3%): " << o.odi_3pct << " events/hour\n";
             oss << "  Time below 90%: " << o.time_below_90 << "%\n";
             oss << "  Time below 88%: " << o.time_below_88 << "%\n";
         }
-        oss << "  Avg HR: " << o.avg_hr << " bpm\n";
-        oss << "  HR range: " << o.min_hr << "-" << o.max_hr << " bpm\n";
+        if (o.avg_hr > 0) oss << "  Avg HR: " << o.avg_hr << " bpm\n";
+        if (o.min_hr > 0 && o.max_hr > 0) oss << "  HR range: " << o.min_hr << "-" << o.max_hr << " bpm\n";
     }
 
     if (n.str) {
@@ -272,13 +276,13 @@ std::string renderNight(const NightFacts& n) {
         oss << "  95th mask pressure: " << s.mask_press_95 << " cmH2O\n";
         if (s.asv_epap) {
             oss << "  ASV EPAP: " << *s.asv_epap << " cmH2O\n";
-            oss << "  ASV Pressure Support: " << s.asv_min_ps.value_or(0) << "-"
-                << s.asv_max_ps.value_or(0) << " cmH2O\n";
+            if (s.asv_min_ps) oss << "  ASV minimum pressure support: " << *s.asv_min_ps << " cmH2O\n";
+            if (s.asv_max_ps) oss << "  ASV maximum pressure support: " << *s.asv_max_ps << " cmH2O\n";
         }
         if (s.tgt_ipap_50) {
             oss << "  Target IPAP (median): " << *s.tgt_ipap_50 << " cmH2O\n";
-            oss << "  Target EPAP (median): " << s.tgt_epap_50.value_or(0) << " cmH2O\n";
-            oss << "  Target ventilation (median): " << s.tgt_vent_50.value_or(0) << " L/min\n";
+            if (s.tgt_epap_50) oss << "  Target EPAP (median): " << *s.tgt_epap_50 << " cmH2O\n";
+            if (s.tgt_vent_50) oss << "  Target ventilation (median): " << *s.tgt_vent_50 << " L/min\n";
         }
     }
 
@@ -591,7 +595,12 @@ std::optional<double> numberOf(const Json::Value& row, const char* key) {
     if (v.isNull()) return std::nullopt;
     if (v.isNumeric()) return std::isfinite(v.asDouble()) ? std::optional<double>(v.asDouble()) : std::nullopt;
     if (v.isString() && !v.asString().empty()) {
-        try { return std::stod(v.asString()); } catch (...) {}
+        try {
+            const auto text = v.asString();
+            std::size_t end = 0;
+            const double x = std::stod(text, &end);
+            if (end == text.size() && std::isfinite(x)) return x;
+        } catch (...) {}
     }
     return std::nullopt;
 }
@@ -650,7 +659,10 @@ std::optional<NightFacts> loadDailyOnlyNight(IDatabase& db, const std::string& d
         f.daily_only = prisma ? "prisma_ble" : "str";
         setUsage(*numberOf(r, "duration_minutes"));
         f.graded = !prisma && r.get("index_kind", "ahi").asString() != "ungraded";
-        f.index = round2(present(numberOf(r, "ahi"), true).value_or(0));
+        const auto index = present(numberOf(r, "ahi"), true);
+        f.index_missing = !index;
+        f.graded = f.graded && index.has_value();
+        if (index) f.index = round2(*index);
         if (f.graded) {
             NightDailyIndices ix;
             ix.obstructive = present(numberOf(r, "oai"), true);
@@ -693,9 +705,11 @@ std::optional<NightFacts> loadDailyOnlyNight(IDatabase& db, const std::string& d
     if (my.empty() || numberOf(my[0], "has_data").value_or(0) <= 0) return std::nullopt;
     const auto& r = my[0];
     f.daily_only = "myair";
-    setUsage(numberOf(r, "total_usage_min").value_or(0));
-    f.graded = true;   // myAir serves ResMed machines only: an AHI
-    f.index = round2(present(numberOf(r, "ahi"), true).value_or(0));
+    if (auto minutes = present(numberOf(r, "total_usage_min"), true)) setUsage(*minutes);
+    const auto index = present(numberOf(r, "ahi"), true);
+    f.index_missing = !index;
+    f.graded = index.has_value();
+    if (index) f.index = round2(*index);
     f.leak_p95 = present(numberOf(r, "leak_percentile"), true);
     NightMyAirFacts mf;
     const auto points = [&](const char* k) -> std::optional<int> {
@@ -778,6 +792,8 @@ std::string renderDailyOnly(const NightFacts& n) {
         }
     } else if (prisma) {
         oss << "AHI: not available -- no events come over the prisma's Bluetooth. Do not estimate one.\n";
+    } else if (n.index_missing) {
+        oss << "AHI: not available in this daily record. Do not estimate or grade it.\n";
     } else {
         oss << "AHI: not available for this machine -- it does not detect hypopneas, so no "
                "apnea-hypopnea index can be formed. Do not estimate one.\n";

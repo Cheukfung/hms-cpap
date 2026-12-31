@@ -116,7 +116,8 @@
                 <i class="fa-brands fa-bluetooth-b"></i>
                 {{ actionInProgress[(s.sleep_day || sleepDay(s.session_start)) + '_rec'] ? '...' : ('sessions.actions.recover' | translate) }}
               </button>
-              <button *ngIf="!isOximetryOnly(s) && !isSummaryOnly(s)"
+              <button *ngIf="!isOximetryOnly(s)" (click)="viewReport(dayOf(s))">{{ 'report.view' | translate }}</button>
+              <button *ngIf="!isOximetryOnly(s)"
                 [disabled]="actionInProgress[(s.sleep_day || sleepDay(s.session_start)) + '_sum']"
                 (click)="generateSummary($event, s)">
                 <i class="fa-solid fa-brain"></i>
@@ -198,3 +199,11 @@
     </ul>
   </div>
 </div>
+
+<dialog *ngIf="report as r" open
+  style="position:fixed;inset:0;margin:auto;z-index:1000;width:min(88vw,620px);max-height:75vh;overflow:auto;background:#1e1e2f;color:#eee;border:1px solid #555;border-radius:12px">
+  <button style="float:right" (click)="report = undefined" aria-label="Close">×</button>
+  <strong>{{ r.date }} · {{ r.writer | translate }}</strong>
+  <p style="white-space:pre-wrap;line-height:1.7">{{ r.text }}</p>
+  <small>{{ 'report.safety' | translate }}</small>
+</dialog>

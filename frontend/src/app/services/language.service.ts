@@ -2,13 +2,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { TranslateService } from '@ngx-translate/core';
 
-export type Lang = 'en' | 'de' | 'es' | 'fr' | 'pt' | 'hu';
+export type Lang = 'en' | 'de' | 'es' | 'fr' | 'pt' | 'hu' | 'zh-CN';
 
 /**
  * Languages this frontend ships dictionaries for, in switcher display order.
  * `pt` is Brazilian Portuguese under the neutral code (SDD-080).
  */
-const LANGS: readonly Lang[] = ['en', 'de', 'es', 'fr', 'pt', 'hu'];
+const LANGS: readonly Lang[] = ['en', 'de', 'es', 'fr', 'pt', 'hu', 'zh-CN'];
 
 /** Native name for each language, shown in its own language in the switcher. */
 export const LANG_NAMES: Readonly<Record<Lang, string>> = {
@@ -18,6 +18,7 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = {
   fr: 'Français',
   pt: 'Português',
   hu: 'Magyar',
+  'zh-CN': '简体中文',
 };
 
 const STORAGE_KEY = 'hms_cpap_lang';
@@ -76,6 +77,7 @@ export class LanguageService {
     // the right dictionary. Anything we do not ship falls through to English.
     const nav = (navigator.language || navigator.languages?.[0] || '').toLowerCase();
     const primary = nav.split('-')[0];
+    if (primary === 'zh') return 'zh-CN';
     return LANGS.find((l) => l === primary) ?? 'en';
   }
 

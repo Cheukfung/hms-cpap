@@ -1,3 +1,4 @@
+import { reportError, writerKey } from '../../utils/report';
 import { isGradable, indexLabelKey, isSummaryOnlyNight, isMachineSummaryNight } from '../../utils/index-kind';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -331,18 +332,35 @@ export class SessionsComponent implements OnInit, OnDestroy {
     });
   }
 
+  report?: { date: string; writer: string; text: string };
+
+  viewReport(day: string): void {
+    this.openMenu = null;
+    this.api.getLatestSummary(day).subscribe({
+      next: rows => {
+        const row = rows.find(r => r.range_start === day);
+        if (row) this.report = { date: day, writer: writerKey(row), text: row.summary_text };
+        else this.actionMessage[day + '_sum'] = this.t.instant('dashboard.aiSummary.empty');
+      },
+      error: () => { this.actionMessage[day + '_sum'] = this.t.instant('report.network'); }
+    });
+  }
+
   generateSummary(event: Event, s: any): void {
     event.stopPropagation();
     const day = s.sleep_day || this.sleepDay(s.session_start);
     this.openMenu = null;
     this.actionInProgress[day + '_sum'] = true;
     this.api.generateSessionSummary(day).subscribe({
-      next: () => {
-        this.actionMessage[day + '_sum'] = 'Queued';
+      next: reply => {
+        this.actionMessage[day + '_sum'] = reply.status === 'failed'
+          ? reportError(reply.error, k => this.t.instant(k))
+          : this.t.instant(reply.status === 'completed' ? 'report.completed' : 'report.queued');
+        if (reply.status === 'completed') this.viewReport(day);
         this.actionInProgress[day + '_sum'] = false;
       },
       error: () => {
-        this.actionMessage[day + '_sum'] = 'Failed';
+        this.actionMessage[day + '_sum'] = this.t.instant('report.network');
         this.actionInProgress[day + '_sum'] = false;
       }
     });

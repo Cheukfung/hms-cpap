@@ -1,0 +1,70 @@
+{
+  "sessionDetail": {
+    "overview": "概览",
+    "gauges": {
+      "duration": "使用时长",
+      "events": "事件"
+    },
+    "stats": {
+      "night": "整晚统计",
+      "view": "当前可见时段",
+      "about": "统计口径",
+      "basis": "根据曲线上的采样点计算：呼吸机信号每分钟采样一次，血氧环每隔几秒采样一次，气流受限数据按每次呼吸采样。OSCAR 使用 SD 卡的全分辨率数据，因此统计值可能略有差异。"
+    },
+    "oximetryFrom": "血氧监测：{{device}}",
+    "summaryOnly": "仅有摘要：HMS-CPAP 通过蓝牙从 Prisma 读取的使用数据。蓝牙不提供 AHI、事件或波形，完整数据仍保存在 SD 卡中，不能导出至 OSCAR。",
+    "summaryPressure": "压力（中位数）",
+    "summaryOnlyStr": "仅有呼吸机内存中的每日摘要。详细事件和波形保存在当晚使用的 SD 卡中，读取原 SD 卡即可补齐。",
+    "summaryAhi": "原厂 AHI",
+    "summaryLeak": "漏气率（中位数）",
+    "summaryBreath": "呼吸频率（中位数）",
+    "oximetryOnly": "仅有血氧监测记录（{{device}}），当晚无 CPAP 治疗数据",
+    "oximetryUpload": "上传",
+    "expandHint": "（点击展开）",
+    "eventDistribution": "呼吸事件分布",
+    "notClassified": "该呼吸机只记录呼吸暂停，不区分阻塞性与中枢性，也不记录低通气，因此无法显示当晚的分类明细。",
+    "live": "实时",
+    "refreshing": "每 65 秒刷新",
+    "loadingSignals": "正在加载呼吸波形…",
+    "noSignalData": "本次治疗暂无波形数据。",
+    "resetZoom": "重置缩放",
+    "fullScreen": "全屏",
+    "closeFullScreen": "退出全屏",
+    "close": "关闭",
+    "odiTitle": "氧减指数（ODI）：每小时血氧饱和度较基线下降至少 {{pct}}% 的次数",
+    "desatBadge": "氧减",
+    "breathFlowLimitation": "逐次呼吸的气流受限程度",
+    "breathHint": "使用滚轮或双指将时间轴放大至 1 分钟或更短，即可查看每次呼吸。",
+    "eventType": {
+      "obstructive": "阻塞性呼吸暂停",
+      "central": "中枢性呼吸暂停",
+      "hypopnea": "低通气",
+      "apnea": "呼吸暂停（未分类）",
+      "clearAirway": "气道通畅型呼吸暂停",
+      "rera": "呼吸努力相关微觉醒（RERA）",
+      "csr": "潮式呼吸（CSR）",
+      "flowLimitation": "气流受限",
+      "periodicBreathing": "周期性呼吸",
+      "largeLeak": "大漏气",
+      "vibratorySnore": "振动性鼾声",
+      "desaturation": "血氧饱和度下降",
+      "other": "其他"
+    },
+    "pressure": {
+      "legendTherapy": "呼吸机输出压力",
+      "legendMask": "面罩处测得压力",
+      "noteTherapy": "实线表示呼吸机输出压力，虚线表示面罩处测量压力；开启 EPR 时，每次呼气压力会下降。",
+      "noteTherapyOnly": "呼吸机输出的压力。",
+      "noteMask": "面罩处测量的压力。该晚没有治疗压力记录。",
+      "noteTherapyMeasured": "实线表示呼吸机输出压力，虚线表示设备测量压力，随每次呼吸起伏。",
+      "noteMeasured": "设备测量的压力。该晚没有治疗压力记录。"
+    },
+    "pressureLive": {
+      "chip": "治疗结束后可查看",
+      "flowOnly": "本设备在治疗期间仅记录气流。压力数据在治疗结束时才写入 SD 卡。",
+      "pendingTitle": "治疗结束后才会记录压力数据。",
+      "pendingPhilips": "此 Philips 呼吸机在摘下面罩后才将压力数据写入 SD 卡。在此之前仅显示气流信号提供的呼吸、频率及时间信息。",
+      "deliveredPhilips": "呼吸机输出压力，按设备记录的 2 分钟平均值显示；治疗结束后写入。"
+    }
+  }
+}

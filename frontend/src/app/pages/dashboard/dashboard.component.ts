@@ -1,3 +1,4 @@
+import { reportError, writerKey } from '../../utils/report';
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit, NgZone, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { LiveService } from '../../services/live.service';
@@ -155,7 +156,7 @@ const MODE_LABELS: Record<string, string> = {
       <div class="two-col" [class.single]="!insights.length" *ngIf="!isEmpty">
         <!-- 3. AI Session Summary -->
         <div class="ai-summary-wrapper">
-          <app-ai-summary [summaryText]="aiSummaryText" *ngIf="hasCardData(aiSummaryText); else noSummary">
+          <app-ai-summary [date]="summaryDate" [writer]="summaryWriter" [summaryText]="aiSummaryText" *ngIf="hasCardData(aiSummaryText); else noSummary">
             <button header-action class="refresh-summary-btn btn-secondary"
               [disabled]="summaryRefreshing || !data?.latest_night?.date"
               (click)="refreshAiSummary()"
@@ -368,6 +369,9 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   watchNight: WatchNight | null = null;
   watchTrend: WatchNight[] = [];
   aiSummaryText = '';
+  summaryDate = '';
+  summaryWriter = 'report.unknown';
+  private summaryRequest?: Subscription;
   insights: any[] = [];
   strMetrics: StrMetricsData | null = null;
   eventsData: EventsBreakdownData | null = null;
@@ -531,6 +535,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private loadNightData() {
     this.api.getDashboard().subscribe(d => {
       this.data = d;
+      this.loadReport(d.latest_night?.date || '');
       const mode = d.latest_night.therapy_mode || '0';
       // MODE_LABELS holds device modes (CPAP, APAP, ASVAuto) which are ResMed's
       // own names and stay untranslated; only the fallback is copy.
@@ -738,16 +743,6 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       }, 50);
     });
 
-    // Load AI summary
-    this.api.getLatestSummary().subscribe({
-      next: (rows) => {
-        if (rows?.length && rows[0].summary_text) {
-          this.aiSummaryText = rows[0].summary_text;
-        }
-      },
-      error: () => {},
-    });
-
     // Load therapy insights
     this.api.getInsights().subscribe({
       // "Not enough data" is a placeholder, not an insight: it names no metric.
@@ -769,33 +764,42 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  private loadReport(day: string): void {
+    this.summaryRequest?.unsubscribe();
+    if (day !== this.summaryDate) {
+      this.aiSummaryText = '';
+      this.summaryRefreshMsg = '';
+      this.summaryDate = day;
+    }
+    if (!day) return;
+    this.summaryRequest = this.api.getLatestSummary(day).subscribe({
+      next: rows => {
+        const row = rows?.find(r => r.range_start === day);
+        this.aiSummaryText = row?.summary_text || '';
+        this.summaryWriter = row ? writerKey(row) : 'report.unknown';
+      },
+      error: () => { this.summaryRefreshMsg = this.t.instant('report.network'); }
+    });
+  }
+
   refreshAiSummary(): void {
     if (!this.data?.latest_night?.date) return;
     this.summaryRefreshing = true;
     this.summaryRefreshMsg = '';
-    this.api.generateSessionSummary(this.data.latest_night.date).subscribe({
+    const date = this.data.latest_night.date;
+    this.api.generateSessionSummary(date).subscribe({
       next: (reply) => {
         this.summaryRefreshing = false;
-        // Issue #74: the server answers 200 with status "failed" when it will
-        // not write one (a myAir-only night has no session to summarise).
+        if (date !== this.summaryDate) return;
         const outcome = summaryRefreshOutcome(reply);
         if (!outcome.queued) {
-          this.summaryRefreshMsg = outcome.reason
-            ? this.t.instant('dashboard.page.summaryFailedReason', { reason: outcome.reason })
-            : this.t.instant('dashboard.page.summaryFailed');
-          return;
+          this.summaryRefreshMsg = reportError(outcome.reason, k => this.t.instant(k));
+        } else if (reply?.status === 'completed') {
+          this.summaryRefreshMsg = this.t.instant('report.completed');
+          this.loadReport(date);
+        } else {
+          this.summaryRefreshMsg = this.t.instant('report.queued');
         }
-        this.summaryRefreshMsg = 'Summary queued — check back in ~30s';
-        setTimeout(() => {
-          this.api.getLatestSummary().subscribe({
-            next: (rows) => {
-              if (rows?.length && rows[0].summary_text) {
-                this.aiSummaryText = rows[0].summary_text;
-              }
-            },
-            error: () => {},
-          });
-        }, 35000);
       },
       error: () => {
         this.summaryRefreshMsg = this.t.instant('dashboard.page.queueFailed');
@@ -831,6 +835,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.summaryRequest?.unsubscribe();
     this.liveSub?.unsubscribe();
     this.watch?.close();
     this.watch = null;

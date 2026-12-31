@@ -364,3 +364,15 @@ TEST(AppleHealthReader, ABodyThatIsNotThisFormatIsRefusedInWords) {
     ASSERT_TRUE(b);
     EXPECT_TRUE(b->readings.empty());
 }
+
+TEST(AppleHealthReader, ChineseStagesAreWholeLabelsOnly) {
+    for (const auto& s : {"核心睡眠", "　核心睡眠 ", "Core ", "KERN"}) EXPECT_STREQ(stageOf(s), kStageCore);
+    for (const auto& s : {"深度睡眠", "深睡", "tief"}) EXPECT_STREQ(stageOf(s), kStageDeep);
+    for (const auto& s : {"快速動眼期", "快速动眼睡眠", "快速眼动睡眠", " rem "})
+        EXPECT_STREQ(stageOf(s), kStageRem);
+    for (const auto& s : {"清醒", "awake", "Wach"}) EXPECT_STREQ(stageOf(s), kStageAwake);
+    for (const auto& s : {"在床上", "臥床", "卧床", "In\t Bed", "IM BETT"}) EXPECT_STREQ(stageOf(s), kStageInBed);
+    for (const auto& s : {"睡著", "睡着", "入睡", "Schlafend"}) EXPECT_STREQ(stageOf(s), kStageAsleep);
+    for (const auto& s : {"未识别", "浅睡", "非快速动眼睡眠", "核心睡眠时长", "REM?", "", "3"})
+        EXPECT_EQ(stageOf(s), nullptr);
+}

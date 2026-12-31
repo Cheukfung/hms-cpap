@@ -40,7 +40,7 @@ public:
     Json::Value getMyAirComparison(const std::string& start, const std::string& end);
     Json::Value getTrend(const std::string& metric, int days);
     Json::Value getStatistics(const std::string& start, const std::string& end);
-    Json::Value getSummaries(const std::string& period, int limit);
+    Json::Value getSummaries(const std::string& period, int limit, const std::string& date = "");
     Json::Value getInsights(int days = 90);
     Json::Value getSessionSignals(const std::string& date);
     Json::Value getSessionVitals(const std::string& date, int interval);

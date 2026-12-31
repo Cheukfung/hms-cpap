@@ -1,0 +1,84 @@
+name: Codex Chinese source image
+on:
+  push:
+    branches: [codex-zh]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: codex-zh-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-image:
+    if: github.repository == 'Cheukfung/hms-cpap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend unit tests and dictionary generation
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run i18n:gen
+          npm test
+      - uses: docker/setup-buildx-action@v3
+      - name: Build full upstream source with Codex changes (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: hms-cpap:ci
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          build-args: SLEEPBRIDGE=ON
+          cache-from: type=gha,scope=codex-zh-amd64
+          cache-to: type=gha,mode=max,scope=codex-zh-amd64
+      - name: Smoke test the actual container and local model probe
+        run: |
+          set -euo pipefail
+          docker pull python:3.12-alpine
+          docker network create --internal hms-smoke
+          # Mock provider: fixed test prompt only; no production data or network.
+          cat > "$RUNNER_TEMP/mock.py" <<'PY'
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          import json
+          class Handler(BaseHTTPRequestHandler):
+              def do_POST(self):
+                  content = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                  assert self.path == '/api/generate' and '模型连接成功' in content['prompt']
+                  response = json.dumps({'response':'模型连接成功'}).encode()
+                  self.send_response(200)
+                  self.send_header('Content-Type','application/json')
+                  self.send_header('Content-Length',str(len(response)))
+                  self.end_headers()
+                  self.wfile.write(response)
+          HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
+          PY
+          docker run -d --name hms-mock --network hms-smoke --network-alias model -v "$RUNNER_TEMP/mock.py:/mock.py:ro" python:3.12-alpine python /mock.py
+          docker run -d --name hms-ci --network hms-smoke -e CPAP_SOURCE=bmc -e CPAP_FORMAT=bmc -e CPAP_LOCAL_DIR=/data/cpap_archive -e DB_TYPE=sqlite hms-cpap:ci
+          trap 'docker logs --tail 100 hms-ci || true; docker rm -f -v hms-ci hms-mock || true; docker network rm hms-smoke || true' EXIT
+          for i in $(seq 1 40); do
+            if docker exec hms-ci curl -fsS http://127.0.0.1:8893/health > "$RUNNER_TEMP/health.json"; then break; fi
+            sleep 3
+          done
+          jq -e '.status == "ok"' "$RUNNER_TEMP/health.json"
+          docker exec hms-ci curl -fsS http://127.0.0.1:8893/setup | grep -qi '<html'
+          docker exec hms-ci curl -fsS http://127.0.0.1:8893/api/health/apple/setup | jq -e 'has("readings") and has("stages")'
+          docker exec hms-ci sh -c 'grep -l "zh-CN" /home/cpap/static/browser/*.js >/dev/null'
+          docker exec hms-ci curl -fsS -H 'Content-Type: application/json' -d '{"provider":"ollama","enabled":true,"endpoint":"http://model:8000","model":"synthetic-test","api_key":"","report_language":"zh-CN","timeout_seconds":5,"max_tokens":64}' http://127.0.0.1:8893/api/config/test-llm | jq -e '.ok == true'
+      - name: Publish immutable tested image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag hms-cpap:ci "$image"
+          docker push "$image"
+          echo "Published: $image" >> "$GITHUB_STEP_SUMMARY"

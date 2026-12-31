@@ -48,7 +48,12 @@ std::vector<std::pair<size_t, size_t>> sentenceSpans(const std::string& body) {
     size_t start = 0;
     for (size_t i = 0; i < body.size(); ++i) {
         const char c = body[i];
-        if ((c == '.' || c == '!' || c == '?') &&
+        // Chinese punctuation terminates a sentence without a trailing space.
+        if (body.compare(i, 3, "。") == 0 || body.compare(i, 3, "！") == 0 || body.compare(i, 3, "？") == 0) {
+            spans.emplace_back(start, i + 3);
+            start = i + 3;
+            i += 2;
+        } else if ((c == '.' || c == '!' || c == '?') &&
             (i + 1 == body.size() || std::isspace(static_cast<unsigned char>(body[i + 1])))) {
             spans.emplace_back(start, i + 1);
             start = i + 1;

@@ -13,7 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
           <div class="section-title"><i class="fa-solid fa-wand-magic-sparkles"></i> {{ 'dashboard.title.aiSummary' | translate }}</div>
           <ng-content select="[header-action]"></ng-content>
         </div>
-        <div class="section-subtitle">{{ 'dashboard.aiSummary.subtitle' | translate }}</div>
+        <div class="section-subtitle">{{ date }} · {{ writer | translate }} · {{ 'report.safety' | translate }}</div>
         <ng-content select="[header-note]"></ng-content>
       </div>
       <div class="summary-body" [innerHTML]="renderedHtml"></div>
@@ -39,11 +39,13 @@ import { TranslatePipe } from '@ngx-translate/core';
   `]
 })
 export class AiSummaryComponent {
+  @Input() date = '';
+  @Input() writer = 'report.unknown';
   @Input() summaryText = '';
 
   get renderedHtml(): string {
     if (!this.summaryText) return '<em>No summary available yet.</em>';
-    let html = this.summaryText;
+    let html = this.summaryText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     html = html.replace(/^(\* .+)$/gm, (_, content) => `<li>${content.substring(2)}</li>`);
     html = html.replace(/(<li>.*<\/li>\n?)+/g, (match) => `<ul>${match}</ul>`);

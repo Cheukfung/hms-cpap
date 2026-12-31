@@ -1,5 +1,5 @@
 import { TranslateLoader, TranslationObject } from '@ngx-translate/core';
-import { Observable, of } from 'rxjs';
+import { Observable, of, from } from 'rxjs';
 import en from './en.json';
 import de from './de.json';
 import es from './es.json';
@@ -28,6 +28,7 @@ const DICTS: Record<string, TranslationObject> = {
 
 export class BundledTranslateLoader implements TranslateLoader {
   getTranslation(lang: string): Observable<TranslationObject> {
+    if (lang === 'zh-CN') return from(import('./zh-CN.json').then(m => m.default as unknown as TranslationObject));
     return of(DICTS[lang] ?? DICTS['en']);
   }
 }

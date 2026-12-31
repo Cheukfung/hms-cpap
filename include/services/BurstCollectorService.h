@@ -56,6 +56,8 @@
 
 namespace hms_cpap {
 
+class ReportClient;
+
 /**
  * BurstCollectorService - Main service for CPAP data collection
  *
@@ -212,7 +214,9 @@ public:
     /// The MQTT command/force_complete: closes the newest session and its
     /// night (#136). False when there is no session.
     bool forceCompleteLastSession();
-    bool generateSummaryForDate(const std::string& sleep_day);
+    void configureReports(const AppConfig::Llm& settings);
+    bool generateSummaryForDate(const std::string& sleep_day, std::string* error = nullptr,
+                                bool* queued = nullptr);
     /// Who writes a night's summary when Regenerate is pressed and no LLM is
     /// configured: asked for the night (YYYY-MM-DD), answers "" once it has
     /// taken it, else why not. Set once, before the collector starts.
@@ -225,7 +229,8 @@ public:
     /// before from the same facts. Called from Regenerate and from the
     /// summary-only queue a landed night feeds.
     /// [force]: D-082-6, Regenerate writes a new text from unchanged facts.
-    daily_only::Result summarizeDailyOnlyNight(const std::string& sleep_day, bool force = false);
+    daily_only::Result summarizeDailyOnlyNight(const std::string& sleep_day, bool force = false,
+                                               std::string* error = nullptr);
 
     // ── SDD-005: sync now ────────────────────────────────────────────────
     /// What a "sync now" request did.
@@ -934,8 +939,8 @@ private:
     std::atomic<bool> rederive_daily_summary_due_{false};   ///< requestDailySummaryRederive()
 
     // LLM summary
-    std::unique_ptr<hms::LLMClient> llm_client_;
-    bool llm_enabled_ = false;
+    std::shared_ptr<const ReportClient> llm_client_;
+    auto reportClient() const { return std::atomic_load(&llm_client_); }
 
     // Cached STR records for on-demand insights regeneration
     std::vector<STRDailyRecord> last_str_records_;
@@ -1580,9 +1585,9 @@ private:
      * wrote range_start=range_end=2026-08-13 and the night's own summary was
      * filed under the wrong day. Issue 24.
      */
-    void generateAndPublishSummary(const SessionMetrics& metrics,
+    bool generateAndPublishSummary(const SessionMetrics& metrics,
                                    const STRDailyRecord* str_record = nullptr,
-                                   const std::string& sleep_day = "");
+                                   const std::string& sleep_day = "", std::string* error = nullptr);
 
     /**
      * Build metrics string from session data for LLM prompt substitution.
@@ -1636,8 +1641,6 @@ private:
         bool mqtt_enabled = false;
         std::string mqtt_broker, mqtt_user, mqtt_password, mqtt_client_id;
         int mqtt_port = 1883;
-        bool llm_enabled = false;
-        std::string llm_provider, llm_endpoint, llm_model, llm_api_key;
         std::string device_id, device_name;
         int burst_interval = 0;
         std::string o2ring_source{"auto"};

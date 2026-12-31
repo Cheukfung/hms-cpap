@@ -57,5 +57,30 @@
       "title": "The data directory could not be written.",
       "body": "CpapDash could not write to {{wanted}}, so this run keeps its data in {{in_use}}. Make that folder writable, then restart CpapDash in Home Assistant."
     }
+  },
+  "report": {
+    "language": "Report language",
+    "seconds": "Timeout per request (seconds)",
+    "test": "Test model",
+    "success": "Model replied. Save to apply changes.",
+    "privacy": "Testing sends a fixed phrase. Reports send therapy metrics to the configured service. Re-enter the key after changing servers. The built-in model uses its own language.",
+    "llm": "Configured LLM",
+    "builtin": "Built-in model",
+    "template": "Statistics only · no AI",
+    "unknown": "Earlier report · method unknown",
+    "safety": "For reference only. Consult your clinician before changing treatment.",
+    "queued": "Local generation queued",
+    "completed": "Report saved",
+    "config": "Check model settings and key",
+    "timeout": "Request timed out",
+    "invalid": "Invalid or empty reply",
+    "network": "Cannot reach service",
+    "lang": "Expected Chinese output",
+    "unsafe": "Potential treatment instructions blocked",
+    "unverified": "Unverified figures blocked",
+    "truncated": "Output truncated. Increase token limit.",
+    "storage": "Cannot save report",
+    "unavailable": "Check night data and model availability",
+    "view": "View report"
   }
 }

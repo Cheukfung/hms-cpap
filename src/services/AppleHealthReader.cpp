@@ -233,15 +233,32 @@ json columnsToData(const json& m, const std::string& name) {
 }  // namespace
 
 const char* stageOf(const std::string& value) {
-    // Health Auto Export names a stage in the phone's language. German, from a
-    // German iPhone: Kern, Tief, Wach, Im Bett, Schlafend ("REM" is the same
-    // word), as a German user's export shows them.
-    if (value == "Core"  || value == "Kern") return kStageCore;
-    if (value == "Deep"  || value == "Tief") return kStageDeep;
-    if (value == "REM")    return kStageRem;
-    if (value == "Awake" || value == "Wach") return kStageAwake;
-    if (value == "In Bed" || value == "Im Bett") return kStageInBed;
-    if (value == "Asleep" || value == "Unspecified" || value == "Schlafend") return kStageAsleep;
+    // Match whole labels only. Keep unknown stages visible in the skipped count.
+    // Shortcuts sometimes pads a label with non-breaking or full-width spaces.
+    std::string label;
+    bool space = false;
+    for (std::size_t i = 0; i < value.size();) {
+        const unsigned char c = value[i];
+        if (value.compare(i, 2, "\xC2\xA0") == 0) { i += 2; space = true; continue; }
+        if (value.compare(i, 3, "\xE3\x80\x80") == 0 ||
+            value.compare(i, 3, "\xE2\x80\xAF") == 0) { i += 3; space = true; continue; }
+        ++i;
+        if (c < 128 && std::isspace(c)) { space = true; continue; }
+        if (space && !label.empty()) label += ' ';
+        space = false;
+        label += static_cast<char>(c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c);
+    }
+    if (label == "core" || label == "kern" || label == "核心睡眠" || label == "核心") return kStageCore;
+    if (label == "deep" || label == "tief" || label == "深度睡眠" || label == "深睡") return kStageDeep;
+    if (label == "rem" || label == "快速动眼睡眠" || label == "快速動眼睡眠" ||
+        label == "快速动眼期" || label == "快速動眼期" || label == "快速眼动睡眠" ||
+        label == "快速眼動睡眠" || label == "快速动眼" || label == "快速動眼") return kStageRem;
+    if (label == "awake" || label == "wach" || label == "清醒") return kStageAwake;
+    if (label == "in bed" || label == "im bett" || label == "卧床" || label == "臥床" ||
+        label == "在床上" || label == "在床") return kStageInBed;
+    if (label == "asleep" || label == "unspecified" || label == "schlafend" ||
+        label == "睡着" || label == "睡著" || label == "入睡" || label == "已入睡" ||
+        label == "睡眠" || label == "睡眠（未指定）" || label == "睡眠（未分類）") return kStageAsleep;
     return nullptr;
 }
 

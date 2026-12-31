@@ -57,5 +57,30 @@
       "title": "In das Datenverzeichnis konnte nicht geschrieben werden.",
       "body": "CpapDash konnte nicht in {{wanted}} schreiben, daher liegen die Daten dieses Laufs in {{in_use}}. Machen Sie diesen Ordner beschreibbar und starten Sie CpapDash in Home Assistant neu."
     }
+  },
+  "report": {
+    "language": "Report language",
+    "seconds": "Timeout per request (seconds)",
+    "test": "Test model",
+    "success": "Model replied. Save to apply changes.",
+    "privacy": "Testing sends a fixed phrase. Reports send therapy metrics to the configured service. Re-enter the key after changing servers. The built-in model uses its own language.",
+    "llm": "Configured LLM",
+    "builtin": "Built-in model",
+    "template": "Statistics only · no AI",
+    "unknown": "Earlier report · method unknown",
+    "safety": "For reference only. Consult your clinician before changing treatment.",
+    "queued": "Local generation queued",
+    "completed": "Report saved",
+    "config": "Check model settings and key",
+    "timeout": "Request timed out",
+    "invalid": "Invalid or empty reply",
+    "network": "Cannot reach service",
+    "lang": "Expected Chinese output",
+    "unsafe": "Potential treatment instructions blocked",
+    "unverified": "Unverified figures blocked",
+    "truncated": "Output truncated. Increase token limit.",
+    "storage": "Cannot save report",
+    "unavailable": "Check night data and model availability",
+    "view": "View report"
   }
 }

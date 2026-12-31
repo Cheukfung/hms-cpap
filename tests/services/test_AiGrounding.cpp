@@ -127,3 +127,11 @@ TEST(AiGrounding, NoReplyCountsAsASecondFailure) {
     EXPECT_TRUE(has(r.text, "Your AHI was 4.2."));
     EXPECT_TRUE(has(r.text, "Unverified: 1 sentence"));
 }
+
+TEST(AiGrounding, ChineseRewritePreservesSurroundingSentences) {
+    auto r = grounding::check("使用6小时。AHI为99。漏气率未记录。", "Usage: 6 hours", [](const std::string&) {
+        return std::optional<std::string>("AHI未记录。");
+    });
+    EXPECT_EQ(r.text,"使用6小时。AHI未记录。漏气率未记录。");
+    EXPECT_EQ(r.regenerated,1);
+}

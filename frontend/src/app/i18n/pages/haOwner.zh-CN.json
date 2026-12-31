@@ -1,0 +1,17 @@
+{
+  "haOwner": {
+    "title": "通过 CpapDash 集成发送至 Home Assistant（{{name}}）",
+    "body": "启用此集成后，该呼吸机不再通过 MQTT 上报。要恢复 MQTT，请在 Home Assistant 中移除该集成，或点击“恢复 MQTT 上报”。",
+    "settingsNote": "以下 MQTT 设置会保留，恢复 MQTT 上报后自动生效。",
+    "connected": "集成已连接。",
+    "lastSeen": {
+      "min": "集成最近连接：{{n}} 分钟前。",
+      "hours": "集成最近连接：{{n}} 小时前。",
+      "days": "集成最近连接：{{n}} 天前。"
+    },
+    "never": "集成尚未连接。",
+    "release": "恢复 MQTT 上报",
+    "releasing": "正在恢复 MQTT 上报…",
+    "releaseFailed": "恢复 MQTT 上报失败：{{error}}"
+  }
+}

@@ -1,3 +1,4 @@
+import { reportError } from '../../utils/report';
 import { Component, NgZone, OnInit, OnDestroy, inject } from '@angular/core';
 import { LiveService } from '../../services/live.service';
 import { CommonModule } from '@angular/common';
@@ -1122,7 +1123,7 @@ import { cpapdashTokenSaved, disconnectOutcome, DisconnectLine } from './cpapdas
             {{ 'settings.llm.heading' | translate }}
             <span class="badge" *ngIf="!config.llm.enabled">{{ 'settings.tag.optional' | translate }}</span>
           </div>
-          <div class="section-body" *ngIf="open['llm']">
+          <div class="section-body" (input)="llmTestMessage = ''" *ngIf="open['llm']">
             <label class="toggle-row">
               {{ 'settings.llm.enabled' | translate }}
               <input type="checkbox" [(ngModel)]="config.llm.enabled" name="llm_enabled" />
@@ -1132,7 +1133,7 @@ import { cpapdashTokenSaved, disconnectOutcome, DisconnectLine } from './cpapdas
                 {{ 'settings.llm.provider' | translate }}
                 <!-- Gemini and Anthropic are bare vendor names; the other two
                      carry a descriptor that does need translating. -->
-                <select [(ngModel)]="config.llm.provider" name="llm_provider">
+                <select [(ngModel)]="config.llm.provider" name="llm_provider" (ngModelChange)="clearModelKey()">
                   <option value="ollama">{{ 'settings.llm.providerOllama' | translate }}</option>
                   <option value="openai">{{ 'settings.llm.providerOpenai' | translate }}</option>
                   <option value="gemini">Gemini</option>
@@ -1144,7 +1145,7 @@ import { cpapdashTokenSaved, disconnectOutcome, DisconnectLine } from './cpapdas
               </label>
               <label>
                 {{ 'settings.llm.endpoint' | translate }}
-                <input type="text" [(ngModel)]="config.llm.endpoint" name="llm_endpoint"
+                <input type="text" [(ngModel)]="config.llm.endpoint" name="llm_endpoint" (ngModelChange)="clearModelKey()"
                        [placeholder]="'settings.llm.endpointPlaceholder' | translate" />
               </label>
               <label>
@@ -1158,15 +1159,27 @@ import { cpapdashTokenSaved, disconnectOutcome, DisconnectLine } from './cpapdas
               </label>
               <label>
                 {{ 'settings.llm.maxTokens' | translate }}
-                <input type="number" [(ngModel)]="config.llm.max_tokens" name="llm_max_tokens" min="1" />
-                <span class="restart-tag">{{ 'settings.tag.restart' | translate }}</span>
+                <input type="number" [(ngModel)]="config.llm.max_tokens" name="llm_max_tokens" min="1" max="65536" />
               </label>
               <label>
                 {{ 'settings.llm.promptFile' | translate }}
                 <input type="text" [(ngModel)]="config.llm.prompt_file" name="llm_prompt_file"
                        [placeholder]="'settings.llm.promptFilePlaceholder' | translate" />
-                <span class="restart-tag">{{ 'settings.tag.restart' | translate }}</span>
               </label>
+              <label>{{ 'report.language' | translate }}
+                <select [(ngModel)]="config.llm.report_language" name="llm_language">
+                  <option value="zh-CN">简体中文</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label>{{ 'report.seconds' | translate }}
+                <input type="number" [(ngModel)]="config.llm.timeout_seconds" name="llm_timeout" min="1" max="300" />
+              </label>
+              <p class="hint">{{ 'report.privacy' | translate }}</p>
+              <button type="button" class="btn-secondary" [disabled]="testingModel" (click)="testModel()">
+                {{ (testingModel ? 'common.loading' : 'report.test') | translate }}
+              </button>
+              <p role="status" *ngIf="llmTestMessage">{{ llmTestMessage }}</p>
             </ng-container>
           </div>
         </div>
@@ -1954,8 +1967,6 @@ export class SettingsComponent implements OnInit, OnDestroy {
     ['web_port', 'settings.restart.key.webPort'],
     ['static_dir', 'settings.restart.key.staticDir'],
     ['ezshare_range', 'settings.restart.key.ezshareRange'],
-    ['llm.max_tokens', 'settings.restart.key.llmMaxTokens'],
-    ['llm.prompt_file', 'settings.restart.key.llmPromptFile'],
     ['mqtt.client_id', 'settings.restart.key.mqttClientId'],
     ['sleephq', 'settings.restart.key.sleephq'],
     ['agent', 'settings.restart.key.agent'],
@@ -2179,6 +2190,30 @@ export class SettingsComponent implements OnInit, OnDestroy {
     if (section === 'o2ring' && this.open[section]) this.loadO2RingSource();
   }
 
+  testingModel = false;
+  llmTestMessage = '';
+
+  clearModelKey(): void {
+    this.llmTestMessage = '';
+    if (this.config?.llm.api_key === '********') this.config.llm.api_key = '';
+  }
+
+  testModel(): void {
+    if (!this.config || this.testingModel) return;
+    this.testingModel = true;
+    this.llmTestMessage = '';
+    this.api.testLlm({ ...this.config.llm }).subscribe({
+      next: r => {
+        this.testingModel = false;
+        this.llmTestMessage = r.ok ? this.t.instant('report.success') : reportError(r.error, k => this.t.instant(k));
+      },
+      error: e => {
+        this.testingModel = false;
+        this.llmTestMessage = this.t.instant(e.status === 400 ? 'report.config' : 'report.network');
+      }
+    });
+  }
+
   save(): void {
     if (!this.config || this.saving) return;
     this.saving = true;
@@ -2186,6 +2221,10 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.api.updateConfig(withoutAs11Machine(this.config)).subscribe({
       next: () => {
         this.saving = false;
+        if (submitted.llm.api_key && this.config?.llm.api_key === submitted.llm.api_key) {
+          submitted.llm.api_key = this.config.llm.api_key = '********';
+        }
+        this.llmTestMessage = '';
         this.showToast(this.t.instant('settings.actions.saved'), false);
         this.evaluateRestart(submitted);
         this.pristine = submitted;

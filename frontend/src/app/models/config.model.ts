@@ -68,6 +68,8 @@ export interface AppConfig {
     model: string;
     api_key: string;
     max_tokens: number;
+    report_language?: string;
+    timeout_seconds?: number;
     prompt_file: string;
   };
   ml_training: {

@@ -37,6 +37,8 @@
     "endpoint": "",
     "model": "",
     "api_key": "",
+    "report_language": "en",
+    "timeout_seconds": 60,
     "max_tokens": 1024
   },
   "agent": {

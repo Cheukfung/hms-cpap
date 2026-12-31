@@ -586,8 +586,12 @@ export class CpapApiService {
     return this.http.get<any[]>('/api/insights', { params });
   }
 
-  getLatestSummary(): Observable<any[]> {
-    const params = new HttpParams().set('period', 'daily').set('limit', 1);
+  testLlm(settings: AppConfig['llm']) {
+    return this.http.post<{ok: boolean; error: string}>('/api/config/test-llm', settings);
+  }
+
+  getLatestSummary(date: string): Observable<any[]> {
+    const params = new HttpParams().set('date', date).set('period', 'daily').set('limit', 1);
     return this.http.get<any[]>('/api/summaries', { params });
   }
 

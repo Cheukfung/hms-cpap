@@ -14,8 +14,7 @@ Use only the numbers in the data. A figure the data does not give was not
 recorded: say it is not available, never estimate it. Follow the rules at the
 end of the data.
 
-Keep the summary to 3-5 sentences. Be direct and actionable.
-Do not use markdown formatting. Do not include disclaimers about consulting doctors.
+Keep the summary to 3-5 sentences. Use plain text. Describe observations and\nlimitations only. Do not diagnose or recommend pressure or treatment changes.
 
 Session data:
 {metrics}

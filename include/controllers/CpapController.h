@@ -94,6 +94,7 @@ public:
     ADD_METHOD_TO(CpapController::testBle,       "/api/config/test-ble",     drogon::Get);
     ADD_METHOD_TO(CpapController::triggerMlTrain, "/api/ml/train",     drogon::Post);
     ADD_METHOD_TO(CpapController::mlStatus,       "/api/ml/status",    drogon::Get);
+    ADD_METHOD_TO(CpapController::testLlm, "/api/config/test-llm", drogon::Post);
     ADD_METHOD_TO(CpapController::getLlmPrompt,   "/api/llm-prompt",   drogon::Get);
     ADD_METHOD_TO(CpapController::updateLlmPrompt,"/api/llm-prompt",   drogon::Put);
     ADD_METHOD_TO(CpapController::discoverDevices, "/api/discover/devices", drogon::Get);
@@ -297,6 +298,8 @@ public:
                         std::function<void(const drogon::HttpResponsePtr&)>&& cb);
     void mlStatus(const drogon::HttpRequestPtr& req,
                   std::function<void(const drogon::HttpResponsePtr&)>&& cb);
+    void testLlm(const drogon::HttpRequestPtr& req,
+                 std::function<void(const drogon::HttpResponsePtr&)>&& cb);
     void getLlmPrompt(const drogon::HttpRequestPtr& req,
                       std::function<void(const drogon::HttpResponsePtr&)>&& cb);
     void updateLlmPrompt(const drogon::HttpRequestPtr& req,

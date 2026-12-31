@@ -110,6 +110,15 @@ import { QrRect, qrRects } from '../../pages/setup/bridge-setup';
             @if (setup.last_upload; as u) {
               <div>{{ 'watch.card.lastUpload' | translate:{ when: (u.at * 1000 | date:'short') } }}</div>
               <div class="quiet">{{ 'watch.card.lastCounts' | translate:{ sleep: u.sleep?.new ?? 0, spo2: u.spo2?.new ?? 0, hr: u.heart_rate?.new ?? 0, resp: u.resp_rate?.new ?? 0 } }}</div>
+              @if (u.last_reading_utc) {
+                <div class="quiet">{{ 'watch.card.batchReading' | translate:{ when: (u.last_reading_utc * 1000 | date:'short') } }}</div>
+              }
+              @if (u.sleep?.last_end_utc) {
+                <div class="quiet">{{ 'watch.card.batchEnd' | translate:{ when: (u.sleep.last_end_utc * 1000 | date:'short') } }}</div>
+              }
+              @if (u.sleep?.skipped) {
+                <div class="amber">{{ 'watch.card.skipped' | translate:{ count: u.sleep.skipped } }}</div>
+              }
             } @else {
               <span class="quiet">{{ 'watch.card.noUpload' | translate }}</span>
             }

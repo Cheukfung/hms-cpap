@@ -180,6 +180,16 @@ Answer takeUpload(IDatabase& db, const std::string& token, const std::string& au
     if (!batch->client.empty()) a.body["client"] = batch->client;
     Json::Value& sleep = a.body["sleep"] = kindJson(batch->sleep, stages_filed);
     sleep["no_stage"] = batch->no_stage;
+    // Batch timestamps include duplicates, so a repeated upload can be
+    // distinguished from a phone that has not sent this morning's samples.
+    for (const auto& r : batch->readings) {
+        if (!a.body.isMember("last_reading_utc") || r.at_utc > a.body["last_reading_utc"].asInt64())
+            a.body["last_reading_utc"] = static_cast<Json::Int64>(r.at_utc);
+    }
+    for (const auto& stage : batch->stages) {
+        if (!sleep.isMember("last_end_utc") || stage.end_utc > sleep["last_end_utc"].asInt64())
+            sleep["last_end_utc"] = static_cast<Json::Int64>(stage.end_utc);
+    }
     a.body["spo2"]       = kindJson(batch->spo2, spo2_filed);
     a.body["heart_rate"] = kindJson(batch->heart_rate, hr_filed);
     a.body["resp_rate"]  = kindJson(batch->resp_rate, resp_filed);

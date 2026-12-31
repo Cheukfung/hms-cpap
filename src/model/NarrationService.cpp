@@ -83,6 +83,8 @@ std::string templateSummary(const NightFacts& n) {
             say([&](auto& o) { o << "Usage was not recorded."; });
         if (n.graded)
             say([&](auto& o) { o << "AHI was " << n.index << " events per hour."; });
+        else if (n.index_missing || n.daily_only == "prisma_ble")
+            say([&](auto& o) { o << "AHI was not recorded."; });
         else
             say([&](auto& o) {
                 o << "This machine does not detect hypopneas, so no AHI is available; its apnea index was "
@@ -244,22 +246,29 @@ Narration narrateAndStore(IDatabase& db, const std::string& device_id, const std
         r.why = "the summary could not be stored";
         return r;
     }
-    liveChanged("night", {{"device_id", device_id}, {"date", sleep_day}});   // SDD-092
     // The new row is the one not there before: it gets its fact block, and
     // the night's earlier local summaries go, so a night has one.
     const auto t = db.dbType();
     std::string not_earlier;
-    std::vector<std::string> params = {block, device_id, sleep_day};
+    // Preserve the local source for refresh queries. Strip the provenance line
+    // before comparing the original fact block on a subsequent import.
+    std::vector<std::string> params = {"writer:" + r.how + "\n" + block, device_id, sleep_day};
     for (const auto& e : earlier) {
         params.push_back(e.id);
         not_earlier += " AND id <> " + sql::param(static_cast<int>(params.size()), t);
     }
-    db.executeQuery("UPDATE cpap_summaries SET facts = " + sql::param(1, t) + " WHERE device_id = " +
+    // The existing insert API takes doubles. Restore missing metadata before
+    // notifying readers, alongside the fact block for this new row.
+    std::string missing;
+    if (!night.graded) missing += ", avg_ahi = NULL";
+    if (!night.usage_hours) missing += ", avg_usage_hours = NULL, compliance_pct = NULL";
+    db.executeQuery("UPDATE cpap_summaries SET facts = " + sql::param(1, t) + missing + " WHERE device_id = " +
                         sql::param(2, t) + " AND period = 'daily' AND source = '" + kLocalSummarySource +
                         "' AND range_start = " + sql::castDate(3, t) + not_earlier,
                     params);
     for (const auto& e : earlier)
         db.executeQuery("DELETE FROM cpap_summaries WHERE id = " + sql::param(1, t), {e.id});
+    liveChanged("night", {{"device_id", device_id}, {"date", sleep_day}});   // SDD-092
     return r;
 }
 
@@ -279,6 +288,7 @@ std::vector<LocalSummaryRow> localSummaryRows(IDatabase& db, const std::string& 
         else if (id.isNumeric()) s.id = std::to_string(id.asLargestInt());
         if (s.id.empty()) continue;
         s.facts = row["facts"].isString() ? row["facts"].asString() : "";
+        if (s.facts.rfind("writer:", 0) == 0) s.facts.erase(0, s.facts.find('\n') + 1);
         out.push_back(std::move(s));
     }
     return out;

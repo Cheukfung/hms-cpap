@@ -98,11 +98,15 @@ Result summarize(IDatabase& db, const std::string& device_id, const std::string&
         return r;
     }
     // SDD-072 D3: every number the reply states is one the prompt gave.
-    const auto checked = grounding::check(*reply, prompt, generate);
+    const auto checked = grounding::check(*reply, r.facts, generate);
     if (checked.regenerated > 0 || checked.unverified > 0)
         std::cout << "LLM: summary-only night " << sleep_day << " grounding: " << checked.checked
                   << " sentence(s) with numbers, " << checked.regenerated << " regenerated, "
-                  << checked.unverified << " kept unverified" << std::endl;
+                  << checked.unverified << " rejected as unverified" << std::endl;
+    if (checked.unverified) {
+        r.why = "unverified";
+        return r;
+    }
     r.text = checked.text;
 
     const double hours = night->usage_hours.value_or(0.0);
@@ -111,7 +115,6 @@ Result summarize(IDatabase& db, const std::string& device_id, const std::string&
         r.why = "the summary could not be stored";
         return r;
     }
-    liveChanged("night", {{"device_id", device_id}, {"date", sleep_day}});   // SDD-092
     // The new row is the one not there before: it gets its facts, and the
     // night's earlier LLM summaries go, so a night has one.
     const auto t = db.dbType();
@@ -121,12 +124,18 @@ Result summarize(IDatabase& db, const std::string& device_id, const std::string&
         params.push_back(e.id);
         not_earlier += " AND id <> " + sql::param(static_cast<int>(params.size()), t);
     }
-    db.executeQuery("UPDATE cpap_summaries SET facts = " + sql::param(1, t) + " WHERE device_id = " +
+    // The existing insert API takes doubles. Restore missing metadata before
+    // notifying readers, alongside the fact block for this new row.
+    std::string missing;
+    if (!night->graded) missing += ", avg_ahi = NULL";
+    if (!night->usage_hours) missing += ", avg_usage_hours = NULL, compliance_pct = NULL";
+    db.executeQuery("UPDATE cpap_summaries SET facts = " + sql::param(1, t) + missing + " WHERE device_id = " +
                         sql::param(2, t) + " AND period = 'daily' AND source = '" + kLlmSource +
                         "' AND range_start = " + sql::castDate(3, t) + not_earlier,
                     params);
     for (const auto& e : earlier)
         db.executeQuery("DELETE FROM cpap_summaries WHERE id = " + sql::param(1, t), {e.id});
+    liveChanged("night", {{"device_id", device_id}, {"date", sleep_day}});   // SDD-092
     r.written = true;
     std::cout << "LLM: summary-only night " << sleep_day << " (" << night->daily_only
               << ") summarized" << std::endl;

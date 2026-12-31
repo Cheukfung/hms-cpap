@@ -950,10 +950,14 @@ std::optional<double> sampleStddev(const std::vector<double>& values) {
     return std::sqrt(m2 / static_cast<double>(n - 1));
 }
 
-Json::Value QueryService::getSummaries(const std::string& period, int limit) {
+Json::Value QueryService::getSummaries(const std::string& period, int limit, const std::string& date) {
     std::string q =
         "SELECT id, period, range_start, range_end, nights_count,"
-        " avg_ahi, avg_usage_hours, compliance_pct, summary_text, source, created_at"   // SDD-013
+        " avg_ahi, avg_usage_hours, compliance_pct, summary_text, source, created_at,"
+        " CASE WHEN source = 'llm' THEN 'llm'"
+        " WHEN source = 'local' AND facts LIKE 'writer:template%' THEN 'template'"
+        " WHEN source = 'local' AND facts LIKE 'writer:model%' THEN 'builtin'"
+        " ELSE 'unknown' END AS writer"   // SDD-013
         " FROM cpap_summaries"
         " WHERE device_id = " + sql::param(1, dt_);
 
@@ -962,7 +966,11 @@ Json::Value QueryService::getSummaries(const std::string& period, int limit) {
         q += " AND period = " + sql::param(2, dt_);
         params.push_back(period);
     }
-    q += " ORDER BY created_at DESC LIMIT " + std::to_string(limit);
+    if (!date.empty()) {
+        params.push_back(date);
+        q += " AND range_start = " + sql::castDate(static_cast<int>(params.size()), dt_);
+    }
+    q += " ORDER BY created_at DESC, id DESC LIMIT " + std::to_string(limit);
 
     return query(q, params);
 }
