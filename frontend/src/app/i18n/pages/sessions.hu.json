@@ -29,7 +29,8 @@
       "partial": "Részleges",
       "partialTitle": "A fájlátvitel az éjszaka összefoglaló rekordja nélkül zárult. A teljesség kedvéért látszik, de kimarad a terápiahűségi és trendátlagokból.",
       "partialBleTitle": "Nincs lezárva: a készülék még nem erősítette meg az éjszaka végét, vagy egy részét nem sikerült Bluetoothon kiolvasni a készülékből.",
-      "done": "Kész"
+      "done": "Kész",
+      "storedBluetooth": "Stored Bluetooth"
     },
     "actions": {
       "forceDone": "Az éjszaka lezárása",

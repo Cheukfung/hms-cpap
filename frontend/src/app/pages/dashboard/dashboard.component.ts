@@ -119,11 +119,11 @@ const MODE_LABELS: Record<string, string> = {
           </div>
           <div class="gauge-container" *ngIf="liveSpO2">
             <canvas #spo2Gauge width="140" height="140"></canvas>
-            <div class="gauge-label">SpO2</div>
+            <div class="gauge-label">{{ 'signal.spo2' | translate }}</div>
           </div>
           <div class="gauge-container" *ngIf="liveHR">
             <canvas #hrGauge width="140" height="140"></canvas>
-            <div class="gauge-label">Heart Rate</div>
+            <div class="gauge-label">{{ 'signal.heartRate' | translate }}</div>
           </div>
           <div class="gauge-container">
             <canvas #eventsPie width="140" height="140"></canvas>

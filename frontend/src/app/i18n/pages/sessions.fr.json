@@ -29,7 +29,8 @@
       "partial": "Partielle",
       "partialTitle": "Le transfert s'est terminé sans l'enregistrement récapitulatif de cette nuit. Affichée pour information, mais exclue des moyennes d'observance et de tendance.",
       "partialBleTitle": "Non terminée : l'appareil n'a pas encore confirmé la fin de cette nuit, ou une partie n'a pas pu être lue depuis l'appareil en Bluetooth.",
-      "done": "Terminée"
+      "done": "Terminée",
+      "storedBluetooth": "Stored Bluetooth"
     },
     "actions": {
       "forceDone": "Clôturer la nuit",

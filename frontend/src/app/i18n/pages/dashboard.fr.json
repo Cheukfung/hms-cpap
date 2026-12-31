@@ -181,7 +181,24 @@
       "ahiTrend": "Tendance de l'IAH",
       "predictedHours": "Heures prévues",
       "maskFitRisk": "Risque d'ajustement du masque",
-      "anomalyStatus": "État des anomalies"
+      "anomalyStatus": "État des anomalies",
+      "predictionsFrom": "Predictions from {{count}} therapy days",
+      "lastRun": "Last run {{time}}",
+      "never": "never",
+      "unitEvents": "events/hr",
+      "stable": "Stable",
+      "tonight": "tonight",
+      "lastTrained": "Last trained: {{time}}",
+      "models": "Models: {{count}}",
+      "samples": "Samples: {{count}}",
+      "running": "Running...",
+      "runInference": "Run Inference",
+      "hideDetails": "Hide model details",
+      "showDetails": "Show model details",
+      "anomalyNormal": "NORMAL",
+      "anomalyAhi": "AHI_ANOMALY",
+      "anomalyLeak": "LEAK_ANOMALY",
+      "anomalyPressure": "PRESSURE_ANOMALY"
     }
   }
 }

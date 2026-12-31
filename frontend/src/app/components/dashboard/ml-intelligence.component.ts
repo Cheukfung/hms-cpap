@@ -11,8 +11,8 @@ import { TranslatePipe } from '@ngx-translate/core';
       <div class="section-header">
         <div class="section-title"><i class="fa-solid fa-brain"></i> {{ 'dashboard.title.ml' | translate }}</div>
         <div class="section-subtitle">
-          Predictions from {{ mlStatus?.models?.[0]?.samples_used || 0 }} therapy days
-          - Last run {{ mlStatus?.last_trained || 'never' }}
+          {{ 'dashboard.ml.predictionsFrom' | translate:{count: mlStatus?.models?.[0]?.samples_used || 0} }}
+          - {{ 'dashboard.ml.lastRun' | translate:{time: mlStatus?.last_trained || ('dashboard.ml.never' | translate)} }}
         </div>
       </div>
       <div class="metrics-row">
@@ -20,18 +20,18 @@ import { TranslatePipe } from '@ngx-translate/core';
           <div class="ml-icon" [style.color]="ahiPredColor"><i class="fa-solid fa-bed"></i></div>
           <div class="ml-label">{{ 'dashboard.ml.predictedAhi' | translate }}</div>
           <div class="ml-value">{{ mlPredictions?.predicted_ahi?.toFixed(2) || '--' }}</div>
-          <div class="ml-unit">events/hr</div>
+          <div class="ml-unit">{{ 'dashboard.ml.unitEvents' | translate }}</div>
         </div>
         <div class="ml-card-vert">
           <div class="ml-icon" style="color: #60a5fa;"><i class="fa-solid fa-chart-line"></i></div>
           <div class="ml-label">{{ 'dashboard.ml.ahiTrend' | translate }}</div>
-          <div class="ml-value">Stable</div>
+          <div class="ml-value">{{ 'dashboard.ml.stable' | translate }}</div>
         </div>
         <div class="ml-card-vert">
           <div class="ml-icon" [style.color]="hoursPredColor"><i class="fa-regular fa-clock"></i></div>
           <div class="ml-label">{{ 'dashboard.ml.predictedHours' | translate }}</div>
           <div class="ml-value">{{ mlPredictions?.predicted_hours?.toFixed(1) || '--' }}h</div>
-          <div class="ml-unit">tonight</div>
+          <div class="ml-unit">{{ 'dashboard.ml.tonight' | translate }}</div>
         </div>
       </div>
       <div class="metrics-row" style="margin-top: 0.5rem;">
@@ -45,15 +45,15 @@ import { TranslatePipe } from '@ngx-translate/core';
             <i [class]="mlPredictions?.anomaly_class === 'NORMAL' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark'"></i>
           </div>
           <div class="ml-label">{{ 'dashboard.ml.anomalyStatus' | translate }}</div>
-          <div class="ml-value">{{ mlPredictions?.anomaly_class || '--' }}</div>
+          <div class="ml-value">{{ anomalyKey ? (anomalyKey | translate) : (mlPredictions?.anomaly_class || '--') }}</div>
         </div>
       </div>
       <div class="ml-meta">
-        <span>Last trained: {{ mlStatus?.last_trained || 'never' }}</span>
-        <span>Models: {{ mlStatus?.models?.length || 0 }}</span>
-        <span>Samples: {{ mlStatus?.models?.[0]?.samples_used || 0 }}</span>
+        <span>{{ 'dashboard.ml.lastTrained' | translate:{time: mlStatus?.last_trained || ('dashboard.ml.never' | translate)} }}</span>
+        <span>{{ 'dashboard.ml.models' | translate:{count: mlStatus?.models?.length || 0} }}</span>
+        <span>{{ 'dashboard.ml.samples' | translate:{count: mlStatus?.models?.[0]?.samples_used || 0} }}</span>
         <button class="btn-inference btn-primary"(click)="runInference.emit()" [disabled]="inferring">
-          {{ inferring ? 'Running...' : 'Run Inference' }}
+          {{ (inferring ? 'dashboard.ml.running' : 'dashboard.ml.runInference') | translate }}
         </button>
       </div>
       <div class="model-details" *ngIf="showDetails">
@@ -64,7 +64,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         </div>
       </div>
       <button class="btn-details" (click)="showDetails = !showDetails">
-        {{ showDetails ? 'Hide model details' : 'Show model details' }}
+        {{ (showDetails ? 'dashboard.ml.hideDetails' : 'dashboard.ml.showDetails') | translate }}
       </button>
     </div>
   `,
@@ -112,6 +112,16 @@ export class MlIntelligenceComponent {
   @Input() inferring = false;
   @Output() runInference = new EventEmitter<void>();
   showDetails = false;
+
+  get anomalyKey(): string | null {
+    switch (this.mlPredictions?.anomaly_class) {
+      case 'NORMAL': return 'dashboard.ml.anomalyNormal';
+      case 'AHI_ANOMALY': return 'dashboard.ml.anomalyAhi';
+      case 'LEAK_ANOMALY': return 'dashboard.ml.anomalyLeak';
+      case 'PRESSURE_ANOMALY': return 'dashboard.ml.anomalyPressure';
+      default: return null;
+    }
+  }
 
   get ahiPredColor(): string {
     const ahi = this.mlPredictions?.predicted_ahi ?? 99;

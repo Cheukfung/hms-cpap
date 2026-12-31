@@ -29,7 +29,8 @@
       "partial": "Partial",
       "partialTitle": "The file transfer settled without this night's summary record. Shown for completeness, but left out of compliance and trend averages.",
       "partialBleTitle": "Not finished: the machine has not yet confirmed the end of this night, or part of it could not be read from the machine over Bluetooth.",
-      "done": "Done"
+      "done": "Done",
+      "storedBluetooth": "Stored Bluetooth"
     },
     "actions": {
       "forceDone": "Close the night",

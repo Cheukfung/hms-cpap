@@ -29,7 +29,8 @@
       "partial": "Unvollständig",
       "partialTitle": "Die Dateiübertragung endete ohne den Zusammenfassungsdatensatz dieser Nacht. Zur Vollständigkeit angezeigt, aber nicht in Therapietreue und Trendmittelwerte einbezogen.",
       "partialBleTitle": "Nicht abgeschlossen: Das Gerät hat das Ende dieser Nacht noch nicht bestätigt, oder ein Teil konnte nicht über Bluetooth gelesen werden.",
-      "done": "Fertig"
+      "done": "Fertig",
+      "storedBluetooth": "Stored Bluetooth"
     },
     "actions": {
       "forceDone": "Nacht abschließen",

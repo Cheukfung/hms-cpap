@@ -29,7 +29,8 @@
       "partial": "数据不完整",
       "partialTitle": "文件传输已结束，但未收到该晚摘要记录。为完整性仍显示该晚，但不计入依从性及趋势平均值。",
       "partialBleTitle": "未完成：呼吸机尚未确认该晚结束，或部分数据无法通过蓝牙读取。",
-      "done": "完成"
+      "done": "完成",
+      "storedBluetooth": "已存储的蓝牙数据"
     },
     "actions": {
       "forceDone": "结束该晚记录",

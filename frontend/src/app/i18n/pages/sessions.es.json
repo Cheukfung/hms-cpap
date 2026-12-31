@@ -29,7 +29,8 @@
       "partial": "Parcial",
       "partialTitle": "La transferencia terminó sin el registro resumen de esta noche. Se muestra para que conste, pero queda fuera de los promedios de cumplimiento y tendencias.",
       "partialBleTitle": "Sin terminar: el equipo aún no ha confirmado el final de esta noche, o parte de ella no se pudo leer del equipo por Bluetooth.",
-      "done": "Completa"
+      "done": "Completa",
+      "storedBluetooth": "Stored Bluetooth"
     },
     "actions": {
       "forceDone": "Cerrar la noche",

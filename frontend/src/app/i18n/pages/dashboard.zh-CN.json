@@ -181,7 +181,24 @@
       "ahiTrend": "AHI 趋势",
       "predictedHours": "预测使用时长",
       "maskFitRisk": "面罩贴合风险",
-      "anomalyStatus": "异常状态"
+      "anomalyStatus": "异常状态",
+      "predictionsFrom": "基于 {{count}} 个治疗日的预测",
+      "lastRun": "最近运行：{{time}}",
+      "never": "从未",
+      "unitEvents": "次/小时",
+      "stable": "稳定",
+      "tonight": "今晚",
+      "lastTrained": "最近训练：{{time}}",
+      "models": "模型：{{count}}",
+      "samples": "样本：{{count}}",
+      "running": "运行中…",
+      "runInference": "运行推理",
+      "hideDetails": "隐藏模型详情",
+      "showDetails": "显示模型详情",
+      "anomalyNormal": "正常",
+      "anomalyAhi": "AHI 异常",
+      "anomalyLeak": "漏气异常",
+      "anomalyPressure": "压力异常"
     }
   }
 }

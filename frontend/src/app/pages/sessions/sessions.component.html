@@ -49,7 +49,7 @@
           {{ s.sleep_day || sleepDay(s.session_start) }}
         </td>
         <td>
-          <span *ngIf="s.archive_only" class="o2-badge">Stored Bluetooth</span>
+          <span *ngIf="s.archive_only" class="o2-badge">{{ 'sessions.badge.storedBluetooth' | translate }}</span>
           <span *ngIf="isOximetryOnly(s)" class="o2-badge"
                 [title]="'sessions.badge.oxiOnlyTitle' | translate">{{ 'sessions.badge.oxiOnly' | translate }}</span>
           <!-- SDD-085 D4: a prisma night read over Bluetooth, never card data.
